@@ -1,6 +1,6 @@
 # 07-Machine Learning
 
-> **Status:** rascunho v0.12 (27/11/2026): M11 decidida (seção 8): dataset e modelo em dois repositórios no Hugging Face; glossário da Parte B (seção 2.1). v0.11 (27/11/2026): M10, métricas, leitura das respostas como na loja e medição do tempo (seção 7). v0.10 (26/11/2026): M09, exportação em GGUF `q4_k_m` para o Ollama como `aislesmart-intencao`; seção 6 (fine-tuning) completa. v0.9 (26/11/2026): M08, configuração do treino com os valores recomendados pelo Unsloth (seção 6.2). v0.8 (25/11/2026): M07, modelo base Qwen3-4B-Instruct-2507 (seção 6.1). v0.7 (25/11/2026): M06, baseline com TF-IDF de pedaços de 2 a 5 letras e regressão logística (seção 5). v0.6 (25/11/2026): M05, 3 arquivos CSV com a coluna `origem` e licença CC BY 4.0; seção 4 (dataset) completa. v0.5 (21/11/2026): M04, ~100 exemplos de treino e validação escritos à mão e ~220 gerados pelo `qwen3:8b` local, todos revisados (seção 4.3). v0.4 (21/11/2026): M03, cerca de 400 exemplos, com teste de 80 escrito só à mão (seção 4.2). v0.3 (21/11/2026): M02, a entrada tem a intenção anterior e a mensagem (seção 4.1). v0.2 (20/11/2026): M01, o modelo classifica a intenção (seção 3). As seções 4 a 9 serão preenchidas uma por vez.
+> **Status:** v1.0 (28/11/2026): documento completo. M12 decidida (seção 9): o modelo treinado só entra no roteador da loja se passar na régua definida antes. Fica em aberto só o que depende de pôr a mão na massa (conta no Hugging Face e teste de memória da placa, seção 11). Histórico: rascunho v0.12 (27/11/2026): M11 decidida (seção 8): dataset e modelo em dois repositórios no Hugging Face; glossário da Parte B (seção 2.1). v0.11 (27/11/2026): M10, métricas, leitura das respostas como na loja e medição do tempo (seção 7). v0.10 (26/11/2026): M09, exportação em GGUF `q4_k_m` para o Ollama como `aislesmart-intencao`; seção 6 (fine-tuning) completa. v0.9 (26/11/2026): M08, configuração do treino com os valores recomendados pelo Unsloth (seção 6.2). v0.8 (25/11/2026): M07, modelo base Qwen3-4B-Instruct-2507 (seção 6.1). v0.7 (25/11/2026): M06, baseline com TF-IDF de pedaços de 2 a 5 letras e regressão logística (seção 5). v0.6 (25/11/2026): M05, 3 arquivos CSV com a coluna `origem` e licença CC BY 4.0; seção 4 (dataset) completa. v0.5 (21/11/2026): M04, ~100 exemplos de treino e validação escritos à mão e ~220 gerados pelo `qwen3:8b` local, todos revisados (seção 4.3). v0.4 (21/11/2026): M03, cerca de 400 exemplos, com teste de 80 escrito só à mão (seção 4.2). v0.3 (21/11/2026): M02, a entrada tem a intenção anterior e a mensagem (seção 4.1). v0.2 (20/11/2026): M01, o modelo classifica a intenção (seção 3). As seções 4 a 9 serão preenchidas uma por vez.
 > **Autor:** Paulo Oliveira
 > **Depende de:** 01-PRD (Parte B), 05-Ferramentas MCP (filtros da `buscarProdutos`) e 06-Agentes (intenções e as 20 perguntas de teste).
 
@@ -385,7 +385,20 @@ Todas calculadas com o scikit-learn (`accuracy_score`, `f1_score`, `confusion_ma
 
 ## 9. Integração com a Parte A
 
-*A preencher.* Já decidido: o modelo ajustado roda no **Ollama** e entra no **roteador** (M01), no lugar do `qwen3:8b` só nessa chamada. Os três agentes continuam com o `qwen3:8b`.
+*Decidido em 28/11/2026 (M12).*
+
+**Lembrete:** o roteador é a parte do assistente que lê a mensagem e decide qual especialista responde (06, seção 3). Hoje ele usa o `qwen3:8b`. Os três especialistas continuam sempre com o `qwen3:8b`; só o roteador pode mudar.
+
+**Regras:**
+
+1. **A loja sempre usa um modelo do Ollama no roteador.** O nome do modelo fica numa configuração do `application.yml` (ex.: `aislesmart.roteador.modelo: qwen3:8b`). Trocar de modelo é mudar uma linha, sem mexer no código, e o método `interpretar` (06, A03) continua igual.
+2. **O modelo treinado (`aislesmart-intencao`) só substitui o `qwen3:8b` se**, na avaliação (seção 7), acertar **pelo menos 85%** (meta da HU-10) **e não acertar menos** que o `qwen3:8b`. Se não passar, a loja continua com o `qwen3:8b` e o resultado fica registrado na pesquisa.
+3. **Se o baseline (scikit-learn) vencer:** vira a conclusão da pesquisa, mas **não entra na loja no MVP**. A loja é em Java e o baseline roda em Python; juntar os dois exigiria tecnologia nova e mais uma peça para manter. Fica como melhoria futura.
+4. **Memória da placa de vídeo, testada na prática:** o `qwen3:8b` (~5,2 GB) e o modelo treinado (~2,5 GB) somam perto dos 8 GB da RTX 4060. Se não couberem juntos, o Ollama troca um pelo outro a cada mensagem e a resposta demora mais. O tempo medido nos dois casos fica registrado e também pesa na escolha da regra 2.
+
+**Por que assim:** a loja não muda de linguagem, a troca é uma linha de configuração e a decisão vem dos números, com a régua definida antes do resultado.
+
+> **Para a entrevista:** *"O modelo só entrou na loja porque passou numa régua que eu defini antes de ver o resultado: pelo menos 85% de acerto e não pior que o modelo que eu já usava."*
 
 ## 10. Decisões
 
@@ -402,6 +415,7 @@ Todas calculadas com o scikit-learn (`accuracy_score`, `f1_score`, `confusion_ma
 | M09 | Exportação com `save_pretrained_gguf` em `q4_k_m` (mesma compressão do modelo sem ajuste); `Modelfile` gerado pelo Unsloth, com a instrução fixa da M08 e `temperature 0`; nome no Ollama `aislesmart-intencao`; adaptador LoRA guardado para publicação (seção 6.3) |
 | M10 | Avaliação no teste, uma vez: taxa de acerto (meta 85%), F1 macro, matriz de confusão e acerto por situação; respostas dos LLMs lidas pela regra do `interpretar` (A03) em Python, contando as fora do formato; mediana do tempo com aquecimento e um modelo por vez na placa; uma rodada (`temperature 0`) (seção 7) |
 | M11 | Publicar, depois da avaliação, dois repositórios no Hugging Face: o dataset (3 CSV, card com licença, origem dos dados e limitações) e o modelo (GGUF `q4_k_m`, `Modelfile`, adaptador LoRA; card com a tabela de resultados mesmo que o baseline vença); ligações entre GitHub e Hugging Face; token nunca no repositório (seção 8) |
+| M12 | Roteador da loja sempre com um modelo do Ollama, nome numa configuração do `application.yml`; o modelo treinado substitui o `qwen3:8b` só se acertar ≥ 85% e não menos que ele; se o baseline vencer, fica como conclusão da pesquisa e melhoria futura (não entra no MVP); memória da placa testada na prática (seção 9) |
 
 ## 11. Perguntas em aberto
 
@@ -419,9 +433,9 @@ Todas calculadas com o scikit-learn (`accuracy_score`, `f1_score`, `confusion_ma
 | [x] M10: como avaliar. **Acerto, F1 macro, matriz de confusão, por situação; mediana do tempo** (27/11/2026) | — | Seção 7 |
 | [x] M11: o que publicar no Hugging Face. **Dataset e modelo em dois repositórios** (27/11/2026) | — | Seção 8 |
 | [ ] Criar a conta no Hugging Face e trocar `<usuario-hf>` pelo nome de usuário | Antes da publicação | Seção 8 |
-| [ ] M12: como o modelo entra na loja | Próxima decisão | Seção 9 |
-| [ ] O `qwen3:8b` e o modelo ~4B cabem juntos nos 8 GB de VRAM, ou o Ollama vai alternar entre eles (mais espera)? | Seção 9, com teste prático | Seção 9 |
-| [ ] Se o scikit-learn vencer, o que vai para a loja? (Ele roda em Python, e a loja é Java) | Depois da avaliação | Seções 7 e 9 |
+| [x] M12: como o modelo entra na loja. **Só se passar na régua: ≥ 85% e não pior que o `qwen3:8b`** (28/11/2026) | — | Seção 9 |
+| [ ] O `qwen3:8b` e o modelo treinado cabem juntos nos 8 GB da placa, ou o Ollama vai alternar entre eles (mais espera)? | Com teste prático, depois do treino | Seção 9, regra 4 |
+| [x] Se o scikit-learn vencer, o que vai para a loja? **Nada no MVP: vira conclusão da pesquisa e melhoria futura** (28/11/2026) | — | Seção 9, regra 3 |
 
 ## Fontes
 
