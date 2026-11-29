@@ -1,6 +1,6 @@
 # 06-Agentes
 
-> **Status:** v1.0 (19/11/2026): todas as seções concluídas. Fica em aberto só o plano B da F03, que depende dos testes da fase 8 (seção 10).
+> **Status:** v1.1 (28/11/2026): nota na seção 3 e decisão A11: o modelo do roteador fica numa configuração e pode passar a ser o modelo treinado na Parte B (07-Machine Learning, M12). v1.0 (19/11/2026): todas as seções concluídas. Fica em aberto só o plano B da F03, que depende dos testes da fase 8 (seção 10).
 > **Autor:** Paulo Oliveira
 > **Depende de:** 01-PRD, 04-Contratos de API (seção 7, chat) e 05-Ferramentas MCP.
 
@@ -64,6 +64,8 @@ Intencao interpretar(String respostaDoModelo) {
 - **Por que assim:** Java puro, fácil de ler, depurar e testar com testes de unidade sem o Ollama ligado. Mostra que o sistema não confia cegamente na saída do LLM e tem um caminho seguro quando ele erra.
 - **Limitação conhecida:** se o modelo escrever duas intenções na mesma resposta, vale a primeira verificada no código. As 20 perguntas de teste mostram se isso acontece.
 - **Alternativa guardada (sem retrabalho):** a saída estruturada do Spring AI 2.0 com um `enum` (o Ollama restringe a resposta às palavras da lista). Só entra se os testes mostrarem necessidade, e se soma ao método `interpretar`, que continua como rede de segurança. Cuidado anotado: o `qwen3` é um modelo de raciocínio e pode devolver o texto do "pensamento" em vez do JSON, então o roteador deve rodar com o pensamento desligado.
+
+**Modelo do roteador (A11, decidido em 28/11/2026):** o nome do modelo que o roteador usa fica numa configuração do `application.yml` (ex.: `aislesmart.roteador.modelo: qwen3:8b`), separada do modelo dos três agentes. Na Parte B, um modelo menor, treinado só para classificar a intenção (`aislesmart-intencao`), pode substituir o `qwen3:8b` **apenas no roteador**, se passar na régua do 07-Machine Learning (M12): pelo menos 85% de acerto e não menos que o `qwen3:8b`. O método `interpretar` continua igual, e esse modelo não tem o modo "pensar", o que resolve o cuidado anotado acima.
 
 **Mensagens com duas intenções (A04, decidido em 17/11/2026):**
 
@@ -324,6 +326,7 @@ Só falhas que impedem o assistente de terminar a resposta viram o evento `erro`
 | A08 | Memória de texto do Spring AI (`JdbcChatMemoryRepository`), janela de 10 mensagens, compartilhada pelos três agentes; roteador sem histórico; resposta pronta não é guardada (seção 5.2) |
 | A09 | O código guarda, por conversa, os últimos produtos mostrados (ordem dos cards, com ids) e acrescenta essa lista à instrução dos agentes de produtos e de pedidos, porque a memória do Spring AI não guarda resultados de ferramentas; no MVP, em memória do servidor (seção 5.3). 05 corrigido na v0.4 |
 | A10 | O roteador recebe a intenção anterior; mensagem que só continua o assunto anterior repete essa intenção (seções 3 e 5.4) |
+| A11 | O nome do modelo do roteador fica numa configuração do `application.yml`, separada dos agentes; o modelo treinado da Parte B só o substitui se passar na régua do 07 (M12) (seção 3) |
 
 ## 10. Perguntas em aberto
 
