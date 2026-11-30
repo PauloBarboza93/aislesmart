@@ -3,7 +3,7 @@
 > Loja online de alimentos com um assistente de compras por IA (Inteligência Artificial).
 > Projeto de estudo e portfólio, focado em engenharia de software com IA e em Machine Learning.
 
-**Status:** 🟡 em planejamento. A documentação está pronta; o código começa nas próximas etapas.
+**Status:** 🟡 em planejamento. A documentação está completa (documentos 01 a 07); o código começa nas próximas etapas.
 
 O nome vem de *aisle* (corredor do supermercado) + *smart* (inteligente): um "corredor inteligente" que ajuda o cliente a encontrar o que precisa conversando em português.
 
@@ -20,9 +20,9 @@ O cliente pode navegar pela loja normalmente ou conversar com o assistente:
 | Parte | O que é | Tecnologias |
 | --- | --- | --- |
 | **A: loja e assistente** | E-commerce com assistente que usa LLM (Large Language Model, modelo de linguagem grande), RAG (Retrieval-Augmented Generation, busca nos dados antes de responder), MCP (Model Context Protocol, protocolo de ferramentas) e agentes | React, Tailwind, Java 21, Spring Boot 4, Spring AI 2.0, PostgreSQL + pgvector, Ollama |
-| **B: Machine Learning** | Conjunto de dados em português, modelo clássico de referência, fine-tuning (ajuste fino) de um LLM pequeno com QLoRA, avaliação comparativa e publicação no Hugging Face | Python, scikit-learn, Hugging Face Transformers e Datasets, Unsloth |
+| **B: Machine Learning** | Pesquisa sobre a tarefa do roteador do assistente: identificar o assunto (intenção) de cada mensagem. Conjunto de dados em português, modelo clássico de referência, fine-tuning (ajuste fino) de um LLM pequeno com QLoRA, avaliação comparativa e publicação no Hugging Face | Python, scikit-learn, Hugging Face, Unsloth |
 
-O modelo treinado na Parte B passa a funcionar dentro do assistente da Parte A, rodando localmente no Ollama.
+A pergunta da pesquisa é: *para identificar a intenção das mensagens de uma loja, um LLM pequeno ajustado vale a pena, ou um modelo clássico já resolve?* O modelo treinado só passa a funcionar no assistente da Parte A, rodando localmente no Ollama, se passar numa régua definida antes do resultado: pelo menos 85% de acerto e não pior que o modelo usado hoje ([07-Machine Learning](docs/07-Machine-Learning.md), seção 9).
 
 ## Arquitetura
 
@@ -49,7 +49,7 @@ Tudo roda localmente e sem custo: o LLM roda no Ollama, com a placa de vídeo do
 
 ```
 aislesmart/
-  docs/        documentação do projeto (PRD, arquitetura e próximos documentos)
+  docs/        documentação do projeto (documentos 01 a 07)
   backend/     Parte A: Java + Spring Boot (em breve)
   frontend/    Parte A: React + Tailwind (em breve)
   ml/          Parte B: Python, Machine Learning (em breve)
