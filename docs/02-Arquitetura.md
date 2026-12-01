@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.3, em revisão por Paulo Oliveira. v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.4, em revisão por Paulo Oliveira. v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -106,7 +106,7 @@ backend/
   src/main/resources/
     application.yml
     politicas/                  trocas.md, entrega.md, validade.md, pagamento.md
-    db/                         scripts de criação e dados de exemplo
+    db/migration/               arquivos do Flyway: tabelas e dados de exemplo (03, seção 7.1)
 ```
 
 > **Para iniciante:** *Controller* recebe as requisições do front-end; *Service* tem as regras de negócio; *Repository* fala com o banco. Essa divisão em camadas é o padrão mais comum em Spring Boot.

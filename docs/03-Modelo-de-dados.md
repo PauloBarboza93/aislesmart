@@ -6,7 +6,7 @@ Nov 13, 2026 · Paulo Oliveira
 
 Este documento define **quais dados o AisleSmart guarda e como eles se ligam**: tabelas, campos, regras e a parte do banco usada pela IA (vetores do RAG e memória do chat). O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, e este documento diz o que fica guardado no banco.
 
-- **Status:** rascunho v0.1, em revisão por Paulo Oliveira.
+- **Status:** rascunho v0.2 (30/11/2026): tabelas criadas pelo Flyway (D16, seção 7.1). v0.1: primeira versão, em revisão por Paulo Oliveira.
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-10) e regras entre módulos do 02-Arquitetura (seção 3).
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 04-Contratos de API.
@@ -17,7 +17,7 @@ Este documento define **quais dados o AisleSmart guarda e como eles se ligam**: 
 
 O banco é um único PostgreSQL com a extensão pgvector (ADR 03). Ele tem dois grupos de tabelas:
 
-- **Tabelas da loja (nossas):** definidas neste documento, criadas por scripts em `backend/src/main/resources/db/`.
+- **Tabelas da loja (nossas):** definidas neste documento, criadas pelo Flyway com os arquivos de `backend/src/main/resources/db/migration/` (D16, seção 7.1).
 - **Tabelas da IA (do framework):** criadas e gerenciadas pelo Spring AI. Aqui só registramos que existem e como configurá-las.
 
 | Módulo | Tabela | Para que serve |
@@ -36,7 +36,7 @@ O banco é um único PostgreSQL com a extensão pgvector (ADR 03). Ele tem dois 
 
 ## 2. Decisões registradas
 
-Quinze decisões foram tomadas na construção deste documento.
+Dezesseis decisões foram tomadas na construção deste documento.
 
 | Nº | Decisão | Motivo |
 | --- | --- | --- |
@@ -55,6 +55,7 @@ Quinze decisões foram tomadas na construção deste documento.
 | D13 | Entre módulos: chave estrangeira no banco, só o id no Java | Cumpre a regra 1 da seção 3 do 02-Arquitetura |
 | D14 | Políticas divididas em pedaços por seção (`##`) | Cada resposta cita documento e seção (HU-07) |
 | D15 | Vetor do produto só com dados estáveis; sem preço e estoque | Preço e estoque vêm sempre do banco pelas ferramentas (regra da seção 7 do PRD) |
+| D16 | Tabelas e seed criados pelo **Flyway**, com arquivos SQL numerados (seção 7.1) | Cada arquivo roda uma vez só e fica versionado no Git; mudanças futuras viram um arquivo novo, sem apagar o banco. Continua sendo SQL puro |
 
 ## 3. Diagrama de relacionamentos
 
@@ -376,13 +377,44 @@ O seed preenche o banco para desenvolvimento e para o vídeo de demonstração.
 
 Regra da validade: o seed nunca usa data fixa. Ele calcula a partir do dia em que roda, por exemplo `CURRENT_DATE + INTERVAL '180 days'` ([documentação do PostgreSQL](https://www.postgresql.org/docs/current/functions-datetime.html)). Antes de gravar o vídeo, recriar o banco (`docker compose down -v` e `docker compose up -d`).
 
+### 7.1 Como as tabelas e o seed são criados (D16)
+
+*Decidido em 30/11/2026.*
+
+O **Flyway** cria e atualiza o banco quando o back-end liga. Ele lê arquivos SQL numerados, roda cada um **uma vez só** e anota numa tabela própria (`flyway_schema_history`) quais já rodaram.
+
+| Item | Valor |
+| --- | --- |
+| Dependências Maven | `spring-boot-starter-flyway` e `flyway-database-postgresql`. No Spring Boot 4, só o `flyway-core` não liga a configuração automática |
+| Pasta dos arquivos | `backend/src/main/resources/db/migration/` (padrão do Spring Boot) |
+| Nome dos arquivos | `V<número>__<descrição>.sql`, com dois sublinhados |
+| Hibernate | `spring.jpa.hibernate.ddl-auto: validate` (só confere se as entidades batem com as tabelas; quem cria é o Flyway) |
+
+**Arquivos previstos:**
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `V1__extensoes.sql` | `CREATE EXTENSION IF NOT EXISTS vector;` e `CREATE EXTENSION IF NOT EXISTS unaccent;` (busca sem acentos, 04, C17) |
+| `V2__tabelas_loja.sql` | Tabelas da seção 4 e índices da seção 5 |
+| `V3__dados_exemplo.sql` | Seed da seção 7, com datas calculadas a partir do dia (D07) |
+
+- As tabelas da IA (`vector_store` e `SPRING_AI_CHAT_MEMORY`, seção 6) continuam sendo criadas pelo próprio Spring AI.
+- **Regra:** um arquivo que já rodou **nunca é editado**. Uma mudança vira um arquivo novo (ex.: `V4__adiciona_coluna.sql`). Em desenvolvimento, para começar do zero, recriar o banco (`docker compose down -v`).
+- Não usar junto o `schema.sql`/`data.sql` do Spring: a documentação do Spring Boot não recomenda misturar os dois jeitos.
+
+**Alternativa descartada:** scripts `schema.sql` e `data.sql` do Spring. Mais simples no início, mas rodam toda vez que o back-end liga e exigem apagar o banco a cada mudança.
+
+> **Para a entrevista:** *"Usei Flyway: cada mudança no banco é um arquivo SQL numerado e versionado no Git, que roda uma vez só."*
+
 ## 8. Perguntas em aberto
 
-- [ ] Ferramenta para criar as tabelas: scripts SQL simples em `db/` (como diz o 02-Arquitetura) ou uma ferramenta de versões do banco, como Flyway? A decidir no início da fase 4.
+- [x] Ferramenta para criar as tabelas. **Flyway, decidido em 30/11/2026** (D16, seção 7.1).
 - [ ] Forma de dividir as políticas por `##`: confirmar na fase 6 (seção 6.1).
 - [ ] Lista final de produtos e preços do seed: definida junto com o script de seed.
 
 ## Fontes
+
+- [Spring Boot 4: inicialização do banco e Flyway (documentação oficial)](https://docs.spring.io/spring-boot/4.0/how-to/data-initialization.html)
 
 - [PostgreSQL: tipos numéricos (documentação oficial)](https://www.postgresql.org/docs/current/datatype-numeric.html)
 - [PostgreSQL: tipos JSON e JSONB (documentação oficial)](https://www.postgresql.org/docs/current/datatype-json.html)
