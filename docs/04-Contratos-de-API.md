@@ -6,7 +6,7 @@ Nov 15, 2026 · Paulo Oliveira
 
 Este documento define **como o front-end e o back-end conversam**: cada endereço (endpoint), o que ele recebe, o que devolve e quais erros pode dar. O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, o 03-Modelo de dados diz o que fica guardado, e este documento diz o que passa pela rede.
 
-- **Status:** rascunho v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
+- **Status:** rascunho v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-09), seções 4 e 5 do 02-Arquitetura e tabelas do 03-Modelo de dados.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 05-Ferramentas MCP.
@@ -37,7 +37,7 @@ Além deles, o springdoc-openapi publica a documentação automática em `/swagg
 
 ## 2. Decisões registradas
 
-Dezesseis decisões foram tomadas na construção deste documento.
+Dezessete decisões foram tomadas na construção deste documento.
 
 | Nº | Decisão | Motivo |
 | --- | --- | --- |
@@ -57,6 +57,7 @@ Dezesseis decisões foram tomadas na construção deste documento.
 | C14 | O chat responde com SSE (Server-Sent Events, eventos enviados pelo servidor), com seis tipos de evento | Texto aos poucos (HU-05), cards (HU-06), fonte (HU-07) e proposta com botão Confirmar (HU-08) na mesma resposta |
 | C15 | O `conversaId` é um UUID (Universally Unique Identifier, identificador único) criado pelo front-end; não há rota de histórico no MVP | A memória fica no back-end (03-Modelo de dados, seção 6.2); "Nova conversa" só gera outro UUID |
 | C16 | springdoc-openapi 3.x gera a página Swagger UI a partir dos Controllers | Permite testar a API no navegador antes do front-end ficar pronto e mostra a documentação no portfólio |
+| C17 | A busca ignora acentos e maiúsculas, com a extensão `unaccent` do PostgreSQL | Quase todo mundo digita sem acento no celular ("cafe" deve achar "Café"); a extensão já vem com o PostgreSQL |
 
 ## 3. Convenções gerais
 
@@ -166,12 +167,23 @@ Lista paginada de produtos (HU-01).
 
 | Parâmetro | Tipo | Regra |
 | --- | --- | --- |
-| `busca` | texto | Procura no nome e na marca, sem diferenciar maiúsculas de minúsculas. Máximo 60 caracteres |
+| `busca` | texto | Procura no nome e na marca, sem diferenciar maiúsculas de minúsculas **nem acentos** (C17): "cafe" encontra "Café". Máximo 60 caracteres |
 | `categoriaId` | número | Aceita grupo ou subcategoria. Se for grupo, inclui todas as subcategorias dele |
 | `page` | número | Página desejada, começando em `0`. Padrão: `0` |
 | `size` | número | Produtos por página. Padrão: `12` (HU-01); máximo: `48` |
 
 Exemplo: `GET /api/produtos?busca=café&categoriaId=1&page=0`
+
+**Busca sem acentos (C17, decidido em 30/11/2026):** a consulta compara o nome e a marca com o texto digitado, os dois sem acento e em minúsculas, usando a função `unaccent()` do PostgreSQL. Esboço:
+
+```sql
+WHERE unaccent(lower(p.nome)) LIKE '%' || unaccent(lower(:busca)) || '%'
+   OR unaccent(lower(p.marca)) LIKE '%' || unaccent(lower(:busca)) || '%'
+```
+
+- A extensão é ligada no primeiro arquivo do Flyway (`CREATE EXTENSION IF NOT EXISTS unaccent;`, 03, seção 7.1).
+- Com cerca de 50 produtos, não precisa de índice especial.
+- Alternativa descartada: uma segunda coluna com o nome sem acento (mais código para manter, sem ganho nesse tamanho de catálogo).
 
 A ordem é sempre por nome, de A a Z. O parâmetro `sort` do Spring é ignorado: a documentação do Spring Data avisa que ele não confere os nomes de campo recebidos, e a responsabilidade fica com a aplicação ([documentação do Spring Data](https://docs.spring.io/spring-data/commons/reference/3.5/repositories/core-extensions-web.html)).
 
@@ -648,10 +660,12 @@ Cada pergunta tem um momento certo para ser respondida. Ao chegar nele, a respos
 | --- | --- | --- |
 | [x] Os eventos `produtos`, `proposta` e `fonte` batem com o que as ferramentas devolvem ao `AssistenteService`? **Sim, conferido em 16/11/2026** (05, seção 9), com duas regras novas: todos os cards (F14) e só a última busca (F15) | No 05-Ferramentas MCP | Seção 7.2 |
 | [x] Lista final de intenções (`intencao`) e de códigos de erro do chat. **Definida em 17/11/2026** (06-Agentes, A01 e A02): 4 intenções e 3 códigos de erro, com o novo `TEMPO_ESGOTADO` | No 06-Agentes | Seção 7.2 |
-| [ ] A busca deve ignorar acentos ("cafe" encontrar "café")? Exige a extensão `unaccent` do PostgreSQL ou uma coluna normalizada | Início da fase 4, antes do primeiro script do banco, junto com "SQL ou Flyway" (03, seção 8) | Seção 4.2 |
+| [x] A busca deve ignorar acentos ("cafe" encontrar "café")? **Sim, com a extensão `unaccent`, decidido em 30/11/2026** (C17) | Início da fase 4 | Seção 4.2 |
 | [ ] Nome exato da propriedade de tempo limite assíncrono no Spring Boot 4 | Fase 5, ao criar o `ChatController` (conferir na documentação oficial) | Seção 7.4 |
 
 ## Fontes
+
+- [PostgreSQL: extensão `unaccent` (documentação oficial)](https://www.postgresql.org/docs/current/unaccent.html)
 
 - [RFC 9457: Problem Details for HTTP APIs (IETF)](https://www.rfc-editor.org/rfc/rfc9457)
 - [RFC 9110: HTTP Semantics, códigos de status (IETF)](https://www.rfc-editor.org/rfc/rfc9110.txt)
