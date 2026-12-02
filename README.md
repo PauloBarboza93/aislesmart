@@ -49,6 +49,7 @@ Tudo roda localmente e sem custo: o LLM roda no Ollama, com a placa de vídeo do
 
 ```
 aislesmart/
+  AGENTS.md    instruções para a IA de código
   docs/        documentação do projeto (documentos 01 a 07)
   backend/     Parte A: Java + Spring Boot (em breve)
   frontend/    Parte A: React + Tailwind (em breve)
@@ -59,8 +60,8 @@ aislesmart/
 
 | Documento | Conteúdo | Status |
 | --- | --- | --- |
-| [01-PRD](docs/01-PRD.md) | O que o produto faz e por quê: objetivos, escopo, histórias de usuário, métricas | ✅ Rascunho v0.3 |
-| [02-Arquitetura](docs/02-Arquitetura.md) | Como o sistema é montado: componentes, módulos, fluxos e decisões | ✅ Rascunho v0.4 |
+| [01-PRD](docs/01-PRD.md) | O que o produto faz e por quê: objetivos, escopo, histórias de usuário, métricas | ✅ Rascunho v0.4 |
+| [02-Arquitetura](docs/02-Arquitetura.md) | Como o sistema é montado: componentes, módulos, fluxos e decisões | ✅ Rascunho v0.5 |
 | [03-Modelo de dados](docs/03-Modelo-de-dados.md) | Tabelas, relacionamentos, vetores do RAG e dados de exemplo | ✅ Rascunho v0.2 |
 | [04-Contratos de API](docs/04-Contratos-de-API.md) | Endpoints da loja e do chat, formato de erros e eventos do streaming | ✅ Rascunho v0.5 |
 | [05-Ferramentas MCP](docs/05-Ferramentas-MCP.md) | Ferramentas que o assistente pode usar: entrada, saída, erros e servidor MCP | ✅ Rascunho v0.5 |
@@ -87,6 +88,8 @@ aislesmart/
 ## Como o projeto é desenvolvido
 
 O código é escrito com apoio de IA, seguindo um processo organizado: **documentação primeiro**, depois instruções para a IA de código, depois o código em etapas pequenas, sempre revisadas e explicadas.
+
+As instruções ficam no arquivo [AGENTS.md](AGENTS.md), na raiz do repositório: tecnologias aprovadas, regras de código e de commits, e quais documentos ler antes de cada tarefa. É um formato aberto, lido por várias ferramentas de IA de código.
 
 ## Autoria
 

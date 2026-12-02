@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.4, em revisão por Paulo Oliveira. v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.5, em revisão por Paulo Oliveira. v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -196,7 +196,7 @@ O PostgreSQL roda em Docker; o Ollama roda direto no Windows, para usar a placa 
 ```
 aislesmart/
   README.md
-  CLAUDE.md                instruções para a IA de código
+  AGENTS.md                instruções para a IA de código (ADR 13)
   docs/                    01-PRD, 02-Arquitetura, ...
   docker-compose.yml       PostgreSQL + pgvector
   backend/                 Parte A: Java + Spring Boot
@@ -253,7 +253,7 @@ A arquitetura cresce junto com o projeto: cada fase acrescenta uma peça e só c
 
 ## 10. Decisões registradas e perguntas em aberto
 
-Doze decisões já estão tomadas e só uma pergunta continua em aberto (o modelo base do fine-tuning, que será decidido no 07-Machine Learning).
+Treze decisões já estão tomadas e só uma pergunta continua em aberto (o modelo base do fine-tuning, que será decidido no 07-Machine Learning).
 
 > **Para iniciante:** ADR (*Architecture Decision Record*) é o registro curto de uma decisão e do motivo. Daqui a três meses, ele responde "por que fizemos assim?".
 
@@ -271,6 +271,7 @@ Doze decisões já estão tomadas e só uma pergunta continua em aberto (o model
 | 10 | Pacote Java br.com.aislesmart | Segue o nome do projeto |
 | 11 | Spring Modulith só depois do MVP | Uma ferramenta a menos para aprender agora |
 | 12 | Servidor MCP dentro do próprio back-end | Mais simples para o primeiro projeto; o Spring AI 2.0 permite isso com a anotação @McpTool |
+| 13 | Instruções para a IA de código num único arquivo `AGENTS.md`, na raiz | Formato aberto lido pelo Claude Code e por outras ferramentas de IA de código; um arquivo só, sem cópias para manter |
 
 **Perguntas (marcadas = respondidas; a resposta está na tabela acima)**
 
@@ -290,4 +291,5 @@ Doze decisões já estão tomadas e só uma pergunta continua em aberto (o model
 - [Guia de Spring Modulith (Steven Pg)](https://stevenpg.com/posts/ultimate-guide-spring-modulith/)
 - [Spring AI: MCP Server Boot Starter (documentação oficial)](https://docs.spring.io/spring-ai/reference/2.1/api/mcp/mcp-server-boot-starter-docs.html)
 - [Hugging Face: usar o Ollama com modelos GGUF (documentação oficial)](https://huggingface.co/docs/hub/ollama)
+- [AGENTS.md: formato aberto de instruções para IA de código (site oficial)](https://agents.md/)
 - [Guia do Unsloth Studio: modelos por VRAM (InsiderLLM)](https://insiderllm.com/guides/unsloth-studio-setup-guide/)

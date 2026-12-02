@@ -8,7 +8,7 @@ Este PRD define **o que** o AisleSmart vai fazer e **por quê**, antes de qualqu
 
 Num projeto em que a IA escreve o código, o PRD é o seu principal instrumento de controle. A IA de código vai ler este documento e gerar o que está escrito aqui. Se algo estiver vago, ela vai inventar.
 
-- **Status:** rascunho v0.3, em revisão por Paulo Oliveira. v0.3 (20/11/2026): a tarefa do modelo ajustado passou a ser classificar a intenção da mensagem (07-Machine Learning, M01).
+- **Status:** rascunho v0.4, em revisão por Paulo Oliveira. v0.4 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (seção 12). v0.3 (20/11/2026): a tarefa do modelo ajustado passou a ser classificar a intenção da mensagem (07-Machine Learning, M01).
 - **Nome do projeto:** AisleSmart ("aisle" é o corredor do supermercado e "smart" é inteligente: um "corredor inteligente").
 - **Documentos seguintes:** 02-Arquitetura, 03-Modelo de dados, 04-Contratos de API, 05-Ferramentas MCP, 06-Agentes, 07-Machine Learning.
 - **Siglas:** toda sigla aparece com o significado entre parênteses na primeira vez, e o glossário completo está na seção 11.
@@ -288,6 +288,7 @@ O maior risco de um primeiro projeto com IA é a IA gerar muito código que Paul
 ## 11. Glossário (siglas e termos)
 
 - **Agente:** um LLM com um papel, instruções e ferramentas, que decide os passos para cumprir uma tarefa
+- **AGENTS.md:** arquivo na raiz do repositório com as regras do projeto para a IA de código; formato aberto, lido por várias ferramentas
 - **API (Application Programming Interface):** interface de programação; forma de um sistema conversar com outro por requisições
 - **Back-end / Front-end:** a parte que roda no servidor / a parte que aparece no navegador
 - **Chunk:** pedaço de um documento usado no RAG
@@ -322,7 +323,7 @@ O maior risco de um primeiro projeto com IA é a IA gerar muito código que Paul
 4. 05-Ferramentas MCP: nome, entrada e saída de cada ferramenta
 5. 06-Agentes: papel, instruções e ferramentas de cada agente
 6. 07-Machine Learning: dados, modelos, treino, avaliação e publicação (Parte B)
-7. Skills para a IA de código (CLAUDE.md e skills por camada)
+7. Instruções para a IA de código: arquivo `AGENTS.md`, na raiz do repositório (02-Arquitetura, ADR 13)
 
 ## Fontes
 
