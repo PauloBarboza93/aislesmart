@@ -1,0 +1,23 @@
+# Banco de dados do AisleSmart: PostgreSQL 18 com a extensão pgvector (02-Arquitetura, seção 7).
+# Subir:   docker compose up -d
+# Parar:   docker compose down
+# Apagar os dados e começar do zero: docker compose down -v
+# O usuário, a senha e o nome do banco vêm do arquivo .env (copie o .env.example).
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: aislesmart-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      # No PostgreSQL 18 o volume fica em /var/lib/postgresql (antes era .../data).
+      - dados-postgres:/var/lib/postgresql
+    restart: unless-stopped
+
+volumes:
+  dados-postgres:
