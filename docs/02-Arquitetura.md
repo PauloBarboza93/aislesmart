@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.5, em revisão por Paulo Oliveira. v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.6, em revisão por Paulo Oliveira. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -234,7 +234,7 @@ ml/
 5. **Publicação:** conjunto de dados e modelo (no formato GGUF, usado pelo Ollama) no Hugging Face, com model card (página de documentação).
 6. **Integração:** o Ollama roda o modelo direto do Hugging Face com `ollama run hf.co/<usuario>/<modelo>` ([documentação do Hugging Face](https://huggingface.co/docs/hub/ollama)), e o roteador (`assistente/agentes`) passa a usá-lo na classificação da intenção.
 
-A tarefa foi definida no 07-Machine Learning (M01); o modelo base exato também será definido lá.
+A tarefa foi definida no 07-Machine Learning (M01), e o modelo base foi escolhido lá: `Qwen3-4B-Instruct-2507` (M07).
 
 ## 9. Evolução por fases
 
@@ -253,7 +253,7 @@ A arquitetura cresce junto com o projeto: cada fase acrescenta uma peça e só c
 
 ## 10. Decisões registradas e perguntas em aberto
 
-Treze decisões já estão tomadas e só uma pergunta continua em aberto (o modelo base do fine-tuning, que será decidido no 07-Machine Learning).
+Treze decisões já estão tomadas e não há perguntas em aberto neste documento. A última pergunta, sobre o modelo base do fine-tuning, foi respondida no 07-Machine Learning (M07).
 
 > **Para iniciante:** ADR (*Architecture Decision Record*) é o registro curto de uma decisão e do motivo. Daqui a três meses, ele responde "por que fizemos assim?".
 
@@ -280,7 +280,7 @@ Treze decisões já estão tomadas e só uma pergunta continua em aberto (o mode
 - [x] Usar o Spring Modulith para verificar as regras entre módulos com um teste automático? Sugestão: depois do MVP.
 - [x] Servidor MCP na fase 7: dentro do próprio monólito (mais simples) ou como projeto separado (mais didático)?
 - [x] Docker Desktop: instalado e funcionando (Docker 29.9.2), acessível pelo terminal do WSL2.
-- [ ] Modelo base para o fine-tuning (cerca de 4B parâmetros): a escolher no 07-Machine Learning.
+- [x] Modelo base para o fine-tuning (cerca de 4B parâmetros): **`Qwen3-4B-Instruct-2507`**, escolhido no 07-Machine Learning (M07, 25/11/2026).
 
 ## Fontes
 
