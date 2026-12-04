@@ -32,7 +32,7 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 | --- | --- |
 | Back-end | Java 21, Spring Boot 4, Spring AI 2.0, Maven com wrapper (`mvnw`), Flyway, springdoc-openapi 3.x |
 | Front-end | React + Vite + Tailwind, em **JavaScript** (sem TypeScript); React Router para as rotas (proposto, confirmar antes de instalar) |
-| Banco | PostgreSQL + pgvector (imagem Docker `pgvector/pgvector`) |
+| Banco | PostgreSQL 18 + pgvector (imagem Docker `pgvector/pgvector:pg18`, no `docker-compose.yml`) |
 | IA | Ollama no Windows: `qwen3:8b` (chat) e `nomic-embed-text` (embeddings); MCP Inspector para testes (fase 7) |
 | Parte B | Python, scikit-learn, Hugging Face, Unsloth |
 
@@ -75,7 +75,17 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 
 ## 6. Comandos
 
-Os comandos de compilar, testar e rodar entram aqui a partir da fase 4, quando o código existir. Até lá, veja a `docs/02-Arquitetura.md`, seção 7.
+**Banco de dados (Docker)**, na raiz do repositório:
+
+| Para | Comando |
+| --- | --- |
+| Criar o `.env` (só na primeira vez; depois trocar a senha) | `cp .env.example .env` |
+| Ligar o banco | `docker compose up -d` |
+| Ver se está rodando | `docker compose ps` |
+| Desligar (mantém os dados) | `docker compose down` |
+| Apagar os dados e começar do zero (pergunte antes) | `docker compose down -v` |
+
+Os comandos de compilar, testar e rodar o back-end e o front-end entram aqui quando esse código existir.
 
 ## 7. Commits
 
