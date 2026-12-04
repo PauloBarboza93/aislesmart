@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.6, em revisão por Paulo Oliveira. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.7, em revisão por Paulo Oliveira. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -34,7 +34,7 @@ A arquitetura parte de cinco decisões já tomadas no PRD (Product Requirements 
 | Spring AI | 2.0.x | Lançado em junho de 2026; conferir a correção mais recente ao criar o projeto |
 | Node.js | LTS | Para o front-end |
 | React + Vite + Tailwind | Atuais | JavaScript, sem TypeScript |
-| PostgreSQL + pgvector | Imagem Docker `pgvector/pgvector` | Banco da loja e banco vetorial no mesmo lugar |
+| PostgreSQL + pgvector | 18 (imagem Docker `pgvector/pgvector:pg18`) | Banco da loja e banco vetorial no mesmo lugar |
 | Ollama | Atual | Modelos `qwen3:8b` e `nomic-embed-text` |
 | Python | 3.x | Conferir a versão exigida pelo Unsloth antes de instalar |
 | scikit-learn, Transformers, Datasets, Unsloth | Atuais | Bibliotecas de ML da Parte B |
@@ -199,6 +199,7 @@ aislesmart/
   AGENTS.md                instruções para a IA de código (ADR 13)
   docs/                    01-PRD, 02-Arquitetura, ...
   docker-compose.yml       PostgreSQL + pgvector
+  .env.example             modelo do usuário, da senha e do nome do banco (o .env fica fora do Git)
   backend/                 Parte A: Java + Spring Boot
   frontend/                Parte A: React + Tailwind
   ml/                      Parte B: Python (Machine Learning)
