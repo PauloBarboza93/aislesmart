@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.7, em revisão por Paulo Oliveira. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.8, em revisão por Paulo Oliveira. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -30,7 +30,7 @@ A arquitetura parte de cinco decisões já tomadas no PRD (Product Requirements 
 | Peça | Versão | Observação |
 | --- | --- | --- |
 | Java | 21 | O Spring AI 2.0 pede Java 21 para desenvolvimento |
-| Spring Boot | 4.x | O Spring AI 2.0 foi feito para Spring Boot 4.0/4.1 e não roda no 3.x |
+| Spring Boot | 4.1.3 | O Spring AI 2.0 dá suporte só ao Spring Boot 4.0.x e 4.1.x: não roda no 3.x, e a 4.2 ainda não está na lista. Subir para a 4.2 só quando uma versão do Spring AI der suporte a ela |
 | Spring AI | 2.0.x | Lançado em junho de 2026; conferir a correção mais recente ao criar o projeto |
 | Node.js | LTS | Para o front-end |
 | React + Vite + Tailwind | Atuais | JavaScript, sem TypeScript |
@@ -291,6 +291,7 @@ Treze decisões já estão tomadas e não há perguntas em aberto neste document
 - [Spring Modulith (repositório oficial)](https://github.com/spring-projects/spring-modulith/blob/main/readme.adoc)
 - [Guia de Spring Modulith (Steven Pg)](https://stevenpg.com/posts/ultimate-guide-spring-modulith/)
 - [Spring AI: MCP Server Boot Starter (documentação oficial)](https://docs.spring.io/spring-ai/reference/2.1/api/mcp/mcp-server-boot-starter-docs.html)
+- [Spring AI 2.0: versões do Spring Boot com suporte (documentação oficial)](https://docs.spring.io/spring-ai/reference/2.0/getting-started.html)
 - [Hugging Face: usar o Ollama com modelos GGUF (documentação oficial)](https://huggingface.co/docs/hub/ollama)
 - [AGENTS.md: formato aberto de instruções para IA de código (site oficial)](https://agents.md/)
 - [Guia do Unsloth Studio: modelos por VRAM (InsiderLLM)](https://insiderllm.com/guides/unsloth-studio-setup-guide/)
