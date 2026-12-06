@@ -30,7 +30,7 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 
 | Parte | Tecnologias |
 | --- | --- |
-| Back-end | Java 21, Spring Boot 4, Spring AI 2.0, Maven com wrapper (`mvnw`), Flyway, springdoc-openapi 3.x |
+| Back-end | Java 21, Spring Boot 4.1.3 (não subir para 4.2 enquanto o Spring AI 2.0 só der suporte a 4.0 e 4.1), Spring AI 2.0, Maven com wrapper (`mvnw`), Flyway, springdoc-openapi 3.x |
 | Front-end | React + Vite + Tailwind, em **JavaScript** (sem TypeScript); React Router para as rotas (proposto, confirmar antes de instalar) |
 | Banco | PostgreSQL 18 + pgvector (imagem Docker `pgvector/pgvector:pg18`, no `docker-compose.yml`) |
 | IA | Ollama no Windows: `qwen3:8b` (chat) e `nomic-embed-text` (embeddings); MCP Inspector para testes (fase 7) |
@@ -85,7 +85,14 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 | Desligar (mantém os dados) | `docker compose down` |
 | Apagar os dados e começar do zero (pergunte antes) | `docker compose down -v` |
 
-Os comandos de compilar, testar e rodar o back-end e o front-end entram aqui quando esse código existir.
+**Back-end (Spring Boot)**, dentro da pasta `backend/`:
+
+| Para | Comando |
+| --- | --- |
+| Rodar a aplicação (porta 8080; parar com Ctrl + C) | `./mvnw spring-boot:run` |
+| Rodar os testes automáticos | `./mvnw test` |
+
+Os comandos do front-end entram aqui quando esse código existir.
 
 ## 7. Commits
 
