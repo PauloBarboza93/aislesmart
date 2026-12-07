@@ -1,3 +1,17 @@
 spring:
   application:
     name: aislesmart
+  config:
+    # Lê usuário, senha e nome do banco do .env da raiz (o mesmo do docker-compose.yml).
+    # "../" porque o back-end roda dentro da pasta backend/.
+    import: "optional:file:../.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    # Desligado: a API devolve DTOs (04), então a conexão não precisa ficar aberta até a resposta.
+    open-in-view: false
+    hibernate:
+      # Só confere se as entidades batem com as tabelas; quem cria as tabelas é o Flyway (03, D16).
+      ddl-auto: validate
