@@ -6,7 +6,7 @@ Nov 13, 2026 · Paulo Oliveira
 
 Este documento define **quais dados o AisleSmart guarda e como eles se ligam**: tabelas, campos, regras e a parte do banco usada pela IA (vetores do RAG e memória do chat). O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, e este documento diz o que fica guardado no banco.
 
-- **Status:** rascunho v0.2 (30/11/2026): tabelas criadas pelo Flyway (D16, seção 7.1). v0.1: primeira versão, em revisão por Paulo Oliveira.
+- **Status:** rascunho v0.3 (09/12/2026): lista final do seed definida no `V3__dados_exemplo.sql` (seção 8). v0.2 (30/11/2026): tabelas criadas pelo Flyway (D16, seção 7.1). v0.1: primeira versão, em revisão por Paulo Oliveira.
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-10) e regras entre módulos do 02-Arquitetura (seção 3).
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 04-Contratos de API.
@@ -373,7 +373,7 @@ O seed preenche o banco para desenvolvimento e para o vídeo de demonstração.
 | Produtos sem estoque | 2 ou 3 | Para testar "Indisponível" (HU-02) |
 | Produtos perto do vencimento | 1 ou 2 | `data_validade = CURRENT_DATE + INTERVAL '5 days'`, para testar a política de validade |
 | Usuário | 1 | O usuário fixo de teste |
-| Pedidos antigos | 3 ou 4 | Um em cada status, inclusive `CANCELADO`, para testar a HU-09 |
+| Pedidos antigos | 4 | Um em cada status (`EM_SEPARACAO`, `SAIU_PARA_ENTREGA`, `ENTREGUE` e `CANCELADO`), para testar a HU-09. O `RECEBIDO` aparece nos pedidos novos feitos nos testes |
 
 Regra da validade: o seed nunca usa data fixa. Ele calcula a partir do dia em que roda, por exemplo `CURRENT_DATE + INTERVAL '180 days'` ([documentação do PostgreSQL](https://www.postgresql.org/docs/current/functions-datetime.html)). Antes de gravar o vídeo, recriar o banco (`docker compose down -v` e `docker compose up -d`).
 
@@ -410,7 +410,7 @@ O **Flyway** cria e atualiza o banco quando o back-end liga. Ele lê arquivos SQ
 
 - [x] Ferramenta para criar as tabelas. **Flyway, decidido em 30/11/2026** (D16, seção 7.1).
 - [ ] Forma de dividir as políticas por `##`: confirmar na fase 6 (seção 6.1).
-- [ ] Lista final de produtos e preços do seed: definida junto com o script de seed.
+- [x] Lista final de produtos e preços do seed. **Definida em 09/12/2026** no arquivo `V3__dados_exemplo.sql`: 40 produtos fictícios (marcas inventadas) nas 16 subcategorias, 3 sem estoque, 2 vencendo em 5 dias, a usuária "Ana" e 4 pedidos antigos (EM_SEPARACAO, SAIU_PARA_ENTREGA, ENTREGUE e CANCELADO).
 
 ## Fontes
 
