@@ -85,7 +85,7 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 | Desligar (mantém os dados) | `docker compose down` |
 | Apagar os dados e começar do zero (pergunte antes) | `docker compose down -v` |
 
-**Back-end (Spring Boot)**, dentro da pasta `backend/`:
+**Back-end (Spring Boot)**, dentro da pasta `backend/`. Antes, o banco precisa estar ligado (`docker compose up -d`) e o `.env` criado: o back-end lê usuário, senha e nome do banco desse arquivo, e o Flyway roda as migrações ao ligar.
 
 | Para | Comando |
 | --- | --- |
