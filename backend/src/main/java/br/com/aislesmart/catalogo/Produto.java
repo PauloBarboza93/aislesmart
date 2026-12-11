@@ -2,6 +2,8 @@ package br.com.aislesmart.catalogo;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -15,6 +17,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 /**
@@ -77,6 +80,11 @@ public class Produto {
 
     @Column(name = "data_validade", nullable = false)
     private LocalDate dataValidade;
+
+    // Alergênicos do produto (tabela produto_alergenico). "mappedBy" diz que quem
+    // guarda a ligação é o campo "produto" de ProdutoAlergenico. Lista lida só quando o código pede.
+    @OneToMany(mappedBy = "produto")
+    private List<ProdutoAlergenico> alergenicos = new ArrayList<>();
 
     // Construtor vazio exigido pelo JPA (Java Persistence API).
     protected Produto() {
@@ -144,5 +152,9 @@ public class Produto {
 
     public LocalDate getDataValidade() {
         return dataValidade;
+    }
+
+    public List<ProdutoAlergenico> getAlergenicos() {
+        return alergenicos;
     }
 }
