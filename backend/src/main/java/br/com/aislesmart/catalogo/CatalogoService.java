@@ -5,6 +5,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +44,39 @@ public class CatalogoService {
                 .orElseThrow(() -> new ErroDeNegocioException(CodigoErro.PRODUTO_NAO_ENCONTRADO,
                         "Produto " + id + " não encontrado."));
         return ProdutoDetalheDTO.de(produto);
+    }
+
+    /**
+     * Lista de produtos, uma página por vez (HU-01; 04, seção 4.2).
+     * categoriaId é opcional: pode ser uma subcategoria ou um grupo; com um grupo,
+     * entram os produtos de todas as subcategorias dele.
+     */
+    @Transactional(readOnly = true)
+    public Page<ProdutoResumoDTO> listarProdutos(Long categoriaId, Pageable pagina) {
+        // Ordem sempre por nome (04, C07): um "sort" enviado na URL é ignorado.
+        // O id desempata dois nomes iguais, para um produto não pular de uma página para outra.
+        Pageable porNome = PageRequest.of(pagina.getPageNumber(), pagina.getPageSize(), Sort.by("nome", "id"));
+
+        Page<Produto> produtos;
+        if (categoriaId == null) {
+            produtos = produtoRepository.findAll(porNome);
+        } else {
+            produtos = produtoRepository.findByCategoriaIdIn(idsParaFiltrar(categoriaId), porNome);
+        }
+        return produtos.map(ProdutoResumoDTO::de);
+    }
+
+    // Subcategoria: só ela. Grupo: todas as subcategorias dele.
+    private List<Long> idsParaFiltrar(Long categoriaId) {
+        Categoria categoria = categoriaRepository.findById(categoriaId)
+                .orElseThrow(() -> new ErroDeNegocioException(CodigoErro.CATEGORIA_NAO_ENCONTRADA,
+                        "Categoria " + categoriaId + " não encontrada."));
+        if (!categoria.isGrupo()) {
+            return List.of(categoria.getId());
+        }
+        return categoriaRepository.findByCategoriaPaiId(categoria.getId()).stream()
+                .map(Categoria::getId)
+                .toList();
     }
 
     /**

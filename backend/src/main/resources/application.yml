@@ -9,6 +9,12 @@ spring:
     url: jdbc:postgresql://localhost:5432/${POSTGRES_DB}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+  data:
+    web:
+      pageable:
+        # GET /api/produtos: 12 produtos por página (HU-01); pedir mais que 48 devolve 48 (04, seção 4.2).
+        default-page-size: 12
+        max-page-size: 48
   jpa:
     # Desligado: a API devolve DTOs (04), então a conexão não precisa ficar aberta até a resposta.
     open-in-view: false
