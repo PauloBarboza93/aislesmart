@@ -15,7 +15,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Testa o GET /api/produtos (04, seção 4.2) com os 40 produtos do seed (V3).
+ * Testa o GET /api/produtos (04, seção 4.2) com os 40 produtos do seed (V3):
+ * páginas, filtro por categoria e busca sem acento (C17).
  *
  * Diferente dos outros testes, o MockMvc aqui usa a aplicação inteira
  * (webAppContextSetup), e não só um Controller. Assim o teste também confere a
@@ -107,6 +108,54 @@ class ListaDeProdutosTest {
     @Test
     void categoriaQueNaoENumeroDa400() throws Exception {
         mockMvc.perform(get("/api/produtos").param("categoriaId", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("VALIDACAO"));
+    }
+
+    @Test
+    void buscaSemAcentoEncontraNomeComAcento() throws Exception {
+        // "cafe" encontra "Café" (C17), na mesma ordem por nome.
+        mockMvc.perform(get("/api/produtos").param("busca", "cafe"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.totalElements").value(5))
+                .andExpect(jsonPath("$.content[*].nome", contains(
+                        "Café em Cápsulas Torra Média",
+                        "Café em Grãos Torra Escura",
+                        "Café em Grãos Torra Média",
+                        "Café Moído Especial Torra Clara",
+                        "Café Moído Torra Média")));
+    }
+
+    @Test
+    void buscaIgnoraMaiusculasEspacosNasPontasEProcuraNaMarca() throws Exception {
+        mockMvc.perform(get("/api/produtos").param("busca", "  CAFÉ  "))
+                .andExpect(jsonPath("$.page.totalElements").value(5));
+
+        // "Serra Alta" é marca, não está no nome dos produtos.
+        mockMvc.perform(get("/api/produtos").param("busca", "serra alta"))
+                .andExpect(jsonPath("$.page.totalElements").value(3));
+    }
+
+    @Test
+    void buscaJuntoComCategoria() throws Exception {
+        // "acucar" aparece em "Açúcar Cristal" (Mercearia) e em "Refrigerante de Cola Zero Açúcar" (Bebidas).
+        mockMvc.perform(get("/api/produtos")
+                        .param("busca", "acucar")
+                        .param("categoriaId", idDaCategoria("Bebidas").toString()))
+                .andExpect(jsonPath("$.content[*].nome", contains("Refrigerante de Cola Zero Açúcar")));
+    }
+
+    @Test
+    void buscaSemResultadoNaoEErro() throws Exception {
+        mockMvc.perform(get("/api/produtos").param("busca", "xyz"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(0)))
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+    }
+
+    @Test
+    void buscaComMaisDe60CaracteresDa400() throws Exception {
+        mockMvc.perform(get("/api/produtos").param("busca", "a".repeat(61)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigo").value("VALIDACAO"));
     }

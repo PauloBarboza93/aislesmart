@@ -23,15 +23,16 @@ public class ProdutoController {
     }
 
     /**
-     * GET /api/produtos: lista paginada (HU-01), com filtro opcional por categoria.
+     * GET /api/produtos: lista paginada (HU-01), com busca sem acento e filtro por categoria, os dois opcionais.
      * O Spring monta o Pageable a partir de "page" e "size" na URL; os valores padrão
      * (12 por página, no máximo 48) estão no application.yml.
      * Devolve PagedModel, o formato oficial do Spring Data (04, C07).
-     * Erros: 400 VALIDACAO e 404 CATEGORIA_NAO_ENCONTRADA.
+     * Erros: 400 VALIDACAO (ex.: busca com mais de 60 caracteres) e 404 CATEGORIA_NAO_ENCONTRADA.
      */
     @GetMapping
-    public PagedModel<ProdutoResumoDTO> listar(@RequestParam(required = false) Long categoriaId, Pageable pagina) {
-        return new PagedModel<>(catalogoService.listarProdutos(categoriaId, pagina));
+    public PagedModel<ProdutoResumoDTO> listar(@RequestParam(required = false) String busca,
+            @RequestParam(required = false) Long categoriaId, Pageable pagina) {
+        return new PagedModel<>(catalogoService.listarProdutos(busca, categoriaId, pagina));
     }
 
     /** GET /api/produtos/{id}: detalhe do produto (HU-02). Erros: 400 VALIDACAO e 404 PRODUTO_NAO_ENCONTRADO. */

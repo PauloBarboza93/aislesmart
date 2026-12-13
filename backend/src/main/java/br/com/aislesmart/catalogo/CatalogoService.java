@@ -8,7 +8,6 @@ import java.util.Locale;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,24 +45,42 @@ public class CatalogoService {
         return ProdutoDetalheDTO.de(produto);
     }
 
+    // Tamanho máximo do texto da busca (04, seção 4.2).
+    private static final int TAMANHO_MAXIMO_BUSCA = 60;
+
     /**
      * Lista de produtos, uma página por vez (HU-01; 04, seção 4.2).
+     * busca é opcional: procura no nome e na marca, sem acento (C17).
      * categoriaId é opcional: pode ser uma subcategoria ou um grupo; com um grupo,
-     * entram os produtos de todas as subcategorias dele.
+     * entram os produtos de todas as subcategorias dele. Os dois filtros podem vir juntos.
      */
     @Transactional(readOnly = true)
-    public Page<ProdutoResumoDTO> listarProdutos(Long categoriaId, Pageable pagina) {
-        // Ordem sempre por nome (04, C07): um "sort" enviado na URL é ignorado.
-        // O id desempata dois nomes iguais, para um produto não pular de uma página para outra.
-        Pageable porNome = PageRequest.of(pagina.getPageNumber(), pagina.getPageSize(), Sort.by("nome", "id"));
+    public Page<ProdutoResumoDTO> listarProdutos(String busca, Long categoriaId, Pageable pagina) {
+        String texto = textoDaBusca(busca);
+
+        // A ordem por nome já está escrita na consulta (04, C07): um "sort" enviado na URL é ignorado.
+        Pageable semOrdem = PageRequest.of(pagina.getPageNumber(), pagina.getPageSize());
 
         Page<Produto> produtos;
         if (categoriaId == null) {
-            produtos = produtoRepository.findAll(porNome);
+            produtos = produtoRepository.buscar(texto, semOrdem);
         } else {
-            produtos = produtoRepository.findByCategoriaIdIn(idsParaFiltrar(categoriaId), porNome);
+            produtos = produtoRepository.buscarNasCategorias(texto, idsParaFiltrar(categoriaId), semOrdem);
         }
         return produtos.map(ProdutoResumoDTO::de);
+    }
+
+    // Sem busca, o texto vazio deixa todos os produtos entrarem. Espaços nas pontas são ignorados.
+    private String textoDaBusca(String busca) {
+        if (busca == null) {
+            return "";
+        }
+        String texto = busca.strip();
+        if (texto.length() > TAMANHO_MAXIMO_BUSCA) {
+            throw new ErroDeNegocioException(CodigoErro.VALIDACAO,
+                    "A busca pode ter no máximo " + TAMANHO_MAXIMO_BUSCA + " caracteres.");
+        }
+        return texto;
     }
 
     // Subcategoria: só ela. Grupo: todas as subcategorias dele.
