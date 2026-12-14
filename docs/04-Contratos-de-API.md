@@ -6,7 +6,7 @@ Nov 15, 2026 · Paulo Oliveira
 
 Este documento define **como o front-end e o back-end conversam**: cada endereço (endpoint), o que ele recebe, o que devolve e quais erros pode dar. O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, o 03-Modelo de dados diz o que fica guardado, e este documento diz o que passa pela rede.
 
-- **Status:** rascunho v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
+- **Status:** rascunho v0.6 (14/12/2026): alinhado ao código do catálogo, já pronto na fase 4 (seções 3.3, 4.2 e 8). v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-09), seções 4 e 5 do 02-Arquitetura e tabelas do 03-Modelo de dados.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 05-Ferramentas MCP.
@@ -133,9 +133,11 @@ Exemplo de validação:
 
 **Como implementar (resumo para a IA de código)**
 
-- Ligar `spring.mvc.problemdetails.enabled=true` no `application.yml`, para que os erros do próprio Spring (rota inexistente, JSON mal formado) também saiam nesse formato ([documentação do Spring](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html)).
-- Criar no módulo `compartilhado` um `@RestControllerAdvice` que estende `ResponseEntityExceptionHandler` e converte as exceções de negócio (ex.: `EstoqueInsuficienteException`) em `ProblemDetail`, com `setProperty("codigo", ...)`.
-- Sobrescrever o tratamento de `MethodArgumentNotValidException` para preencher a lista `erros` com campo e mensagem, porque a resposta padrão não diz qual campo falhou.
+- No módulo `compartilhado`, a classe `TratadorDeErros` (um `@RestControllerAdvice` que estende `ResponseEntityExceptionHandler`) converte os erros em `ProblemDetail`, com `setProperty("codigo", ...)`. Por estender essa classe, os erros do próprio Spring (rota inexistente, JSON mal formado) também saem nesse formato ([documentação do Spring](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html)).
+- **Não** é preciso ligar `spring.mvc.problemdetails.enabled` no `application.yml`: essa opção só cria o tratamento padrão do Spring Boot quando não existe uma classe própria como o `TratadorDeErros`; com ela, não faz efeito. (Decisão da fase 4; versões anteriores deste documento mandavam ligar.)
+- Os Services lançam uma única exceção de negócio, `ErroDeNegocioException`, com um valor do enum `CodigoErro`. O enum tem os códigos da tabela acima, cada um já com o seu status HTTP, o que evita código digitado errado e status trocado.
+- Um valor no formato errado na URL (ex.: `/api/produtos/abc`) vira `400 VALIDACAO`, com a lista `erros` (sobrescrita de `handleTypeMismatch`). Qualquer erro inesperado vira `500 ERRO_INTERNO` com mensagem neutra; o detalhe técnico vai só para o log.
+- A ser feito junto com o carrinho (primeiro corpo de requisição validado): sobrescrever o tratamento de `MethodArgumentNotValidException` para preencher a lista `erros` com campo e mensagem, porque a resposta padrão não diz qual campo falhou. Também lá: dados extras no erro (ex.: `produtoId` e `estoqueDisponivel` no `ESTOQUE_INSUFICIENTE`).
 - As mensagens de `detail` são em português e pensadas para aparecer ao cliente.
 
 ## 4. Catálogo
@@ -214,6 +216,8 @@ Resposta `200` (formato `PagedModel` do Spring Data):
 - Nenhum produto encontrado não é erro: volta `content: []`.
 
 Erros: `400 VALIDACAO` (ex.: `busca` com mais de 60 caracteres) e `404 CATEGORIA_NAO_ENCONTRADA`.
+
+- Na busca longa, a resposta traz `"codigo": "VALIDACAO"` e o `detail` "A busca pode ter no máximo 60 caracteres.", **sem** a lista `erros` da seção 3.3. A regra é conferida no `CatalogoService`; a lista `erros` exigiria uma biblioteca de validação que ainda não está no projeto (decisão da fase 4). Os espaços nas pontas do texto são ignorados.
 
 ### 4.3 `GET /api/produtos/{id}`
 
@@ -612,15 +616,17 @@ sequenceDiagram
 
 ## 8. Documentação automática (springdoc-openapi)
 
-O springdoc-openapi lê os Controllers e as anotações de validação e gera a descrição no padrão OpenAPI 3, com uma página Swagger UI para testar cada endpoint no navegador. A linha 3.x é a compatível com o Spring Boot 4 ([repositório do springdoc](https://p.codekk.com/detail/62fcba55982bbb72602824ee)).
+O springdoc-openapi lê os Controllers e as anotações de validação e gera a descrição no padrão OpenAPI 3, com uma página Swagger UI para testar cada endpoint no navegador. A linha 3.x é a do Spring Boot 4; dentro dela, cada versão é feita para uma versão do Spring Boot ([repositório do springdoc](https://github.com/springdoc/springdoc-openapi)).
 
 | Item | Valor |
 | --- | --- |
-| Dependência Maven | `org.springdoc:springdoc-openapi-starter-webmvc-ui` (versão 3.x; conferir a mais recente na fase 4) |
+| Dependência Maven | `org.springdoc:springdoc-openapi-starter-webmvc-ui`, versão **3.2.0** (propriedade `springdoc.version` no `pom.xml`). É a última da linha do Spring Boot 4.1 ([notas da v3.2.0](https://github.com/springdoc/springdoc-openapi/releases/tag/v3.2.0)); a 3.2.1 já é para o Spring Boot 4.2, que o projeto não usa |
 | Página de testes | `http://localhost:8080/swagger-ui.html` |
 | Descrição em JSON | `http://localhost:8080/v3/api-docs` |
 
 - **Este documento é a fonte da verdade.** O Swagger serve para conferir se o código ficou igual ao contrato.
+- O parâmetro `Pageable` do `GET /api/produtos` leva a anotação `@ParameterObject` do springdoc. Sem ela, o Swagger mostra um objeto `pagina` obrigatório; com ela, mostra `page` e `size` separados e opcionais, como são na URL. O `sort` também aparece, mas é ignorado (C07).
+- Ao iniciar, o log mostra avisos `WARN ... SpringDoc ... enabled by default`. Eles lembram que, num site em produção, a página de testes deveria ser desligada; no MVP, que roda só no computador, podem ser ignorados.
 - O Swagger UI não mostra bem respostas em streaming; o `POST /api/chat` é testado pelo widget ou pelo terminal com `curl -N`.
 
 > **Para iniciante:** OpenAPI é um formato padrão para descrever APIs. Swagger UI é a página que transforma essa descrição em botões "Try it out", onde você testa cada endpoint sem escrever código.
@@ -679,4 +685,7 @@ Cada pergunta tem um momento certo para ser respondida. Ao chegar nele, a respos
 - [WHATWG HTML: Server-sent events, formato do event stream (especificação)](https://html.spec.whatwg.org/dev/server-sent-events.html)
 - [MDN: Using server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)
 - [SSE com fetch e ReadableStream, sem EventSource (web-developpeur.com)](https://www.web-developpeur.com/en/blog/sse-fetch-readable-stream-api-key)
-- [springdoc-openapi: compatibilidade com Spring Boot 4 (README do projeto)](https://p.codekk.com/detail/62fcba55982bbb72602824ee)
+- [springdoc-openapi: repositório e tabela de compatibilidade (GitHub)](https://github.com/springdoc/springdoc-openapi)
+- [springdoc-openapi v3.2.0: linha do Spring Boot 4.1 (GitHub)](https://github.com/springdoc/springdoc-openapi/releases/tag/v3.2.0)
+- [Spring Initializr: springdoc 3.2.0 para o Spring Boot 4.1 (GitHub)](https://github.com/spring-io/start.spring.io/pull/2315)
+- [springdoc-openapi: `@ParameterObject` para `Pageable` (documentação oficial)](https://springdoc.org/)
