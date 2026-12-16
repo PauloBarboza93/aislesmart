@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.aislesmart.catalogo.CatalogoService;
+import br.com.aislesmart.compartilhado.CodigoErro;
+import br.com.aislesmart.compartilhado.ErroDeNegocioException;
 import br.com.aislesmart.compartilhado.UsuarioAtual;
 
 /**
@@ -50,6 +52,37 @@ public class CarrinhoService {
         int quantidadeFinal = carrinho.quantidadeDo(produtoId) + quantidade;
         catalogoService.conferirEstoque(produtoId, quantidadeFinal);
         carrinho.adicionar(produtoId, quantidade);
+        return montarResposta(carrinho);
+    }
+
+    /**
+     * PUT /api/carrinho/itens/{produtoId} (04, seção 5.3): define a quantidade exata de um item
+     * que já está no carrinho (o seletor "- 2 +" da tela).
+     * Erros: 404 ITEM_NAO_ENCONTRADO (produto fora do carrinho) e 409 do estoque.
+     */
+    @Transactional
+    public CarrinhoDTO alterarQuantidade(Long produtoId, int quantidade) {
+        Carrinho carrinho = carrinhoDoUsuario();
+        if (!carrinho.contem(produtoId)) {
+            throw new ErroDeNegocioException(CodigoErro.ITEM_NAO_ENCONTRADO,
+                    "O produto " + produtoId + " não está no carrinho.");
+        }
+        catalogoService.conferirEstoque(produtoId, quantidade);
+        carrinho.definirQuantidade(produtoId, quantidade);
+        return montarResposta(carrinho);
+    }
+
+    /**
+     * DELETE /api/carrinho/itens/{produtoId} (04, seção 5.4). Se o produto existe mas não está
+     * no carrinho, responde 200 do mesmo jeito: o resultado final é o mesmo (o item não está lá).
+     * Erro: 404 PRODUTO_NAO_ENCONTRADO só se o produto não existir.
+     */
+    @Transactional
+    public CarrinhoDTO removerItem(Long produtoId) {
+        // Só para conferir que o produto existe: lança 404 PRODUTO_NAO_ENCONTRADO se não existir.
+        catalogoService.buscarProduto(produtoId);
+        Carrinho carrinho = carrinhoDoUsuario();
+        carrinho.remover(produtoId);
         return montarResposta(carrinho);
     }
 

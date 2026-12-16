@@ -76,6 +76,27 @@ class Carrinho {
         atualizadoEm = agora();
     }
 
+    /** O produto já está no carrinho? */
+    boolean contem(Long produtoId) {
+        return itemDo(produtoId).isPresent();
+    }
+
+    /** Troca a quantidade de um item que já está no carrinho (PUT). O estoque é conferido antes, no Service. */
+    void definirQuantidade(Long produtoId, int quantidade) {
+        itemDo(produtoId).orElseThrow().definirQuantidade(quantidade);
+        atualizadoEm = agora();
+    }
+
+    /**
+     * Tira o produto do carrinho (DELETE). Se ele não estava lá, não muda nada.
+     * orphanRemoval faz o JPA apagar a linha do banco quando o item sai da lista.
+     */
+    void remover(Long produtoId) {
+        if (itens.removeIf(item -> item.getProdutoId().equals(produtoId))) {
+            atualizadoEm = agora();
+        }
+    }
+
     Long getId() {
         return id;
     }

@@ -47,6 +47,10 @@ class ItemCarrinho {
         this.quantidade += quantidade;
     }
 
+    void definirQuantidade(int quantidade) {
+        this.quantidade = quantidade;
+    }
+
     Long getProdutoId() {
         return produtoId;
     }

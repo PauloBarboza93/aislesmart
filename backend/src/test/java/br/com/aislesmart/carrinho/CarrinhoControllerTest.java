@@ -3,8 +3,10 @@ package br.com.aislesmart.carrinho;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -64,6 +66,13 @@ class CarrinhoControllerTest {
         return mockMvc.perform(post("/api/carrinho/itens")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"produtoId\": " + produtoId + ", \"quantidade\": " + quantidade + "}"));
+    }
+
+    // PUT /api/carrinho/itens/{produtoId} com o corpo { "quantidade": ... }.
+    private ResultActions alterar(Long produtoId, int quantidade) throws Exception {
+        return mockMvc.perform(put("/api/carrinho/itens/" + produtoId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantidade\": " + quantidade + "}"));
     }
 
     private int carrinhosDaAna() {
@@ -188,5 +197,89 @@ class CarrinhoControllerTest {
                 .andExpect(jsonPath("$.codigo").value("VALIDACAO"))
                 .andExpect(jsonPath("$.erros[0].campo").value("quantidade"))
                 .andExpect(jsonPath("$.erros[0].mensagem").value("deve ser no mínimo 1"));
+    }
+
+    // ===== PUT /api/carrinho/itens/{produtoId} (04, seção 5.3) =====
+
+    @Test
+    void putDefineAQuantidadeExata() throws Exception {
+        Long cafe = idDoProduto("Café em Grãos Torra Média");
+        adicionar(cafe, 2).andExpect(status().isOk());
+
+        alterar(cafe, 5)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens", hasSize(1)))
+                // Troca (5), não soma (2 + 5).
+                .andExpect(jsonPath("$.itens[0].quantidade").value(5))
+                // 5 x 38,90 = 194,50
+                .andExpect(content().string(containsString("\"total\":194.50")));
+    }
+
+    @Test
+    void putEmProdutoForaDoCarrinhoDa404() throws Exception {
+        alterar(idDoProduto("Café em Grãos Torra Média"), 1)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("ITEM_NAO_ENCONTRADO"));
+    }
+
+    @Test
+    void putAcimaDoEstoqueDa409ENaoMudaNada() throws Exception {
+        Long cafe = idDoProduto("Café em Grãos Torra Média");
+        adicionar(cafe, 2).andExpect(status().isOk());
+
+        // O café tem 30 em estoque no seed.
+        alterar(cafe, 31)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("ESTOQUE_INSUFICIENTE"))
+                .andExpect(jsonPath("$.estoqueDisponivel").value(30));
+
+        mockMvc.perform(get("/api/carrinho"))
+                .andExpect(jsonPath("$.itens[0].quantidade").value(2));
+    }
+
+    @Test
+    void putAcimaDe99Da400() throws Exception {
+        Long cafe = idDoProduto("Café em Grãos Torra Média");
+        adicionar(cafe, 1).andExpect(status().isOk());
+
+        alterar(cafe, 100)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("VALIDACAO"))
+                .andExpect(jsonPath("$.erros[0].campo").value("quantidade"))
+                .andExpect(jsonPath("$.erros[0].mensagem").value("deve ser no máximo 99"));
+    }
+
+    // ===== DELETE /api/carrinho/itens/{produtoId} (04, seção 5.4) =====
+
+    @Test
+    void deleteRemoveOItemEDevolveONovoTotal() throws Exception {
+        Long cafe = idDoProduto("Café em Grãos Torra Média");
+        Long biscoito = idDoProduto("Biscoito Cream Cracker");
+        adicionar(cafe, 2).andExpect(status().isOk());
+        adicionar(biscoito, 3).andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/carrinho/itens/" + cafe))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens", hasSize(1)))
+                .andExpect(jsonPath("$.itens[0].nome").value("Biscoito Cream Cracker"))
+                .andExpect(jsonPath("$.quantidadeTotalItens").value(3))
+                // Sobra só o biscoito: 3 x 5,49 = 16,47
+                .andExpect(content().string(containsString("\"total\":16.47")));
+    }
+
+    @Test
+    void deleteDeProdutoQueNaoEstaNoCarrinhoDa200() throws Exception {
+        adicionar(idDoProduto("Biscoito Cream Cracker"), 1).andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/carrinho/itens/" + idDoProduto("Café em Grãos Torra Média")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens", hasSize(1)));
+    }
+
+    @Test
+    void deleteDeProdutoQueNaoExisteDa404() throws Exception {
+        mockMvc.perform(delete("/api/carrinho/itens/999999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("PRODUTO_NAO_ENCONTRADO"));
     }
 }
