@@ -35,6 +35,8 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ErroDeNegocioException.class)
     public ResponseEntity<ProblemDetail> tratarErroDeNegocio(ErroDeNegocioException erro) {
         ProblemDetail problema = criarProblema(erro.getCodigo(), erro.getMessage());
+        // Dados extras viram campos da resposta (ex.: "produtoId" e "estoqueDisponivel").
+        erro.getDados().forEach(problema::setProperty);
         return ResponseEntity.status(erro.getCodigo().getStatus()).body(problema);
     }
 

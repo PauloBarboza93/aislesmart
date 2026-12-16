@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -52,6 +53,27 @@ class Carrinho {
     // Milissegundos bastam (04, seção 5: "2026-11-15T14:32:10.123-03:00").
     private static OffsetDateTime agora() {
         return OffsetDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+    }
+
+    // Linha do produto no carrinho, se ele já estiver lá.
+    private Optional<ItemCarrinho> itemDo(Long produtoId) {
+        return itens.stream().filter(item -> item.getProdutoId().equals(produtoId)).findFirst();
+    }
+
+    /** Quantidade do produto que já está no carrinho (0 se não estiver). */
+    int quantidadeDo(Long produtoId) {
+        return itemDo(produtoId).map(ItemCarrinho::getQuantidade).orElse(0);
+    }
+
+    /**
+     * Adiciona o produto. Se ele já está no carrinho, soma a quantidade (D08):
+     * nunca há duas linhas do mesmo produto. O estoque é conferido antes, no Service.
+     */
+    void adicionar(Long produtoId, int quantidade) {
+        itemDo(produtoId).ifPresentOrElse(
+                item -> item.somar(quantidade),
+                () -> itens.add(new ItemCarrinho(this, produtoId, quantidade)));
+        atualizadoEm = agora();
     }
 
     Long getId() {

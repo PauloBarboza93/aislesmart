@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -12,8 +13,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
@@ -21,7 +24,7 @@ import org.springframework.web.context.WebApplicationContext;
 import br.com.aislesmart.compartilhado.UsuarioAtual;
 
 /**
- * Testa o GET /api/carrinho (04, seção 5.1) com a aplicação inteira e o banco de verdade.
+ * Testa as rotas do carrinho (04, seção 5) com a aplicação inteira e o banco de verdade.
  *
  * @Transactional: tudo o que o teste grava é desfeito no fim de cada teste. Assim o
  * carrinho que você usa no curl não é alterado pelos testes, e vice-versa.
@@ -54,6 +57,13 @@ class CarrinhoControllerTest {
     // Os ids mudam se o banco for recriado, então o teste acha o produto pelo nome.
     private Long idDoProduto(String nome) {
         return jdbc.queryForObject("SELECT id FROM produto WHERE nome = ?", Long.class, nome);
+    }
+
+    // POST /api/carrinho/itens com o corpo { "produtoId": ..., "quantidade": ... }.
+    private ResultActions adicionar(Long produtoId, int quantidade) throws Exception {
+        return mockMvc.perform(post("/api/carrinho/itens")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"produtoId\": " + produtoId + ", \"quantidade\": " + quantidade + "}"));
     }
 
     private int carrinhosDaAna() {
@@ -108,5 +118,75 @@ class CarrinhoControllerTest {
                 .andExpect(jsonPath("$.quantidadeTotalItens").value(6))
                 // 77,80 + 16,47 + 8,99 = 103,26
                 .andExpect(content().string(containsString("\"total\":103.26")));
+    }
+
+    // ===== POST /api/carrinho/itens (04, seção 5.2) =====
+
+    @Test
+    void adicionaProdutoNovoEDevolveOCarrinho() throws Exception {
+        Long cafe = idDoProduto("Café em Grãos Torra Média");
+
+        adicionar(cafe, 2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens", hasSize(1)))
+                .andExpect(jsonPath("$.itens[0].produtoId").value(cafe))
+                .andExpect(jsonPath("$.itens[0].quantidade").value(2))
+                .andExpect(jsonPath("$.quantidadeTotalItens").value(2))
+                .andExpect(content().string(containsString("\"total\":77.80")));
+    }
+
+    @Test
+    void adicionarDeNovoSomaNaMesmaLinha() throws Exception {
+        Long cafe = idDoProduto("Café em Grãos Torra Média");
+
+        adicionar(cafe, 2).andExpect(status().isOk());
+        adicionar(cafe, 1)
+                .andExpect(status().isOk())
+                // Uma linha só, com 2 + 1 (D08).
+                .andExpect(jsonPath("$.itens", hasSize(1)))
+                .andExpect(jsonPath("$.itens[0].quantidade").value(3));
+    }
+
+    @Test
+    void produtoQueNaoExisteDa404() throws Exception {
+        adicionar(999999L, 1)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("PRODUTO_NAO_ENCONTRADO"));
+    }
+
+    @Test
+    void produtoSemEstoqueDa409Indisponivel() throws Exception {
+        adicionar(idDoProduto("Feijão Preto"), 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("PRODUTO_INDISPONIVEL"))
+                .andExpect(jsonPath("$.detail").value("Feijão Preto está indisponível no momento."));
+    }
+
+    @Test
+    void somaQuePassaDoEstoqueDa409ENaoMudaNada() throws Exception {
+        // O café tem 30 em estoque no seed: 25 cabem, 25 + 6 = 31 não.
+        Long cafe = idDoProduto("Café em Grãos Torra Média");
+        adicionar(cafe, 25).andExpect(status().isOk());
+
+        adicionar(cafe, 6)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("ESTOQUE_INSUFICIENTE"))
+                .andExpect(jsonPath("$.detail").value("Só há 30 unidades de Café em Grãos Torra Média em estoque."))
+                // Dados extras para o front-end (04, seção 3.3).
+                .andExpect(jsonPath("$.produtoId").value(cafe))
+                .andExpect(jsonPath("$.estoqueDisponivel").value(30));
+
+        // O carrinho continua com 25.
+        mockMvc.perform(get("/api/carrinho"))
+                .andExpect(jsonPath("$.itens[0].quantidade").value(25));
+    }
+
+    @Test
+    void quantidadeForaDoLimiteDa400ComListaDeErros() throws Exception {
+        adicionar(idDoProduto("Café em Grãos Torra Média"), 0)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("VALIDACAO"))
+                .andExpect(jsonPath("$.erros[0].campo").value("quantidade"))
+                .andExpect(jsonPath("$.erros[0].mensagem").value("deve ser no mínimo 1"));
     }
 }

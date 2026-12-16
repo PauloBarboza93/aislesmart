@@ -37,6 +37,16 @@ class ItemCarrinho {
     protected ItemCarrinho() {
     }
 
+    ItemCarrinho(Carrinho carrinho, Long produtoId, int quantidade) {
+        this.carrinho = carrinho;
+        this.produtoId = produtoId;
+        this.quantidade = quantidade;
+    }
+
+    void somar(int quantidade) {
+        this.quantidade += quantidade;
+    }
+
     Long getProdutoId() {
         return produtoId;
     }

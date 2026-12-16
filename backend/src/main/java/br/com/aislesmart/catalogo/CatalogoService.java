@@ -4,6 +4,7 @@ import java.text.Collator;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -43,6 +44,32 @@ public class CatalogoService {
                 .orElseThrow(() -> new ErroDeNegocioException(CodigoErro.PRODUTO_NAO_ENCONTRADO,
                         "Produto " + id + " não encontrado."));
         return ProdutoDetalheDTO.de(produto);
+    }
+
+    /**
+     * Confere se há estoque para a quantidade desejada (HU-03; 03, seção 4.3).
+     * Usado pelo carrinho e, mais tarde, pelo pedido e pelas ferramentas do assistente.
+     * Não altera nada: só lança o erro certo quando não dá.
+     * Erros: 404 PRODUTO_NAO_ENCONTRADO, 409 PRODUTO_INDISPONIVEL (estoque zero)
+     * e 409 ESTOQUE_INSUFICIENTE (com produtoId e estoqueDisponivel; 04, seção 3.3).
+     */
+    @Transactional(readOnly = true)
+    public void conferirEstoque(Long produtoId, int quantidadeDesejada) {
+        Produto produto = produtoRepository.findById(produtoId)
+                .orElseThrow(() -> new ErroDeNegocioException(CodigoErro.PRODUTO_NAO_ENCONTRADO,
+                        "Produto " + produtoId + " não encontrado."));
+
+        if (!produto.isDisponivel()) {
+            throw new ErroDeNegocioException(CodigoErro.PRODUTO_INDISPONIVEL,
+                    produto.getNome() + " está indisponível no momento.");
+        }
+        if (quantidadeDesejada > produto.getEstoque()) {
+            int estoque = produto.getEstoque();
+            String unidades = estoque == 1 ? "1 unidade" : estoque + " unidades";
+            throw new ErroDeNegocioException(CodigoErro.ESTOQUE_INSUFICIENTE,
+                    "Só há " + unidades + " de " + produto.getNome() + " em estoque.",
+                    Map.of("produtoId", produtoId, "estoqueDisponivel", estoque));
+        }
     }
 
     // Tamanho máximo do texto da busca (04, seção 4.2).

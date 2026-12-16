@@ -39,6 +39,20 @@ public class CarrinhoService {
         return montarResposta(carrinhoDoUsuario());
     }
 
+    /**
+     * POST /api/carrinho/itens (04, seção 5.2; HU-03 e HU-08).
+     * Confere o estoque com a soma (o que já está no carrinho + o novo) antes de mudar
+     * qualquer coisa. Se der erro, nada é gravado: a exceção desfaz a transação inteira.
+     */
+    @Transactional
+    public CarrinhoDTO adicionarItem(Long produtoId, int quantidade) {
+        Carrinho carrinho = carrinhoDoUsuario();
+        int quantidadeFinal = carrinho.quantidadeDo(produtoId) + quantidade;
+        catalogoService.conferirEstoque(produtoId, quantidadeFinal);
+        carrinho.adicionar(produtoId, quantidade);
+        return montarResposta(carrinho);
+    }
+
     // Busca o carrinho do usuário atual; se não existir, cria um vazio.
     private Carrinho carrinhoDoUsuario() {
         Long usuarioId = usuarioAtual.id();
