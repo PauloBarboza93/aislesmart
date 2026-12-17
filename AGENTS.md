@@ -30,7 +30,7 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 
 | Parte | Tecnologias |
 | --- | --- |
-| Back-end | Java 21, Spring Boot 4.1.3 (não subir para 4.2 enquanto o Spring AI 2.0 só der suporte a 4.0 e 4.1), Spring AI 2.0, Maven com wrapper (`mvnw`), Flyway, springdoc-openapi 3.2.0 (não subir para 3.2.1, que já é da linha do Spring Boot 4.2) |
+| Back-end | Java 21, Spring Boot 4.1.3 (não subir para 4.2 enquanto o Spring AI 2.0 só der suporte a 4.0 e 4.1), Spring AI 2.0, Maven com wrapper (`mvnw`), Flyway, springdoc-openapi 3.2.0 (não subir para 3.2.1, que já é da linha do Spring Boot 4.2), `spring-boot-starter-validation` (Bean Validation: regras como `@NotNull` e `@Min` nos records de requisição, com mensagens em português) |
 | Front-end | React + Vite + Tailwind, em **JavaScript** (sem TypeScript); React Router para as rotas (proposto, confirmar antes de instalar) |
 | Banco | PostgreSQL 18 + pgvector (imagem Docker `pgvector/pgvector:pg18`, no `docker-compose.yml`) |
 | IA | Ollama no Windows: `qwen3:8b` (chat) e `nomic-embed-text` (embeddings); MCP Inspector para testes (fase 7) |

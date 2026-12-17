@@ -6,7 +6,7 @@ Nov 15, 2026 · Paulo Oliveira
 
 Este documento define **como o front-end e o back-end conversam**: cada endereço (endpoint), o que ele recebe, o que devolve e quais erros pode dar. O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, o 03-Modelo de dados diz o que fica guardado, e este documento diz o que passa pela rede.
 
-- **Status:** rascunho v0.6 (14/12/2026): alinhado ao código do catálogo, já pronto na fase 4 (seções 3.3, 4.2 e 8). v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
+- **Status:** rascunho v0.7 (16/12/2026): alinhado ao código do carrinho, já pronto na fase 4 (seções 3.3, 4.2 e 5). v0.6 (14/12/2026): alinhado ao código do catálogo, já pronto na fase 4 (seções 3.3, 4.2 e 8). v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-09), seções 4 e 5 do 02-Arquitetura e tabelas do 03-Modelo de dados.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 05-Ferramentas MCP.
@@ -137,7 +137,10 @@ Exemplo de validação:
 - **Não** é preciso ligar `spring.mvc.problemdetails.enabled` no `application.yml`: essa opção só cria o tratamento padrão do Spring Boot quando não existe uma classe própria como o `TratadorDeErros`; com ela, não faz efeito. (Decisão da fase 4; versões anteriores deste documento mandavam ligar.)
 - Os Services lançam uma única exceção de negócio, `ErroDeNegocioException`, com um valor do enum `CodigoErro`. O enum tem os códigos da tabela acima, cada um já com o seu status HTTP, o que evita código digitado errado e status trocado.
 - Um valor no formato errado na URL (ex.: `/api/produtos/abc`) vira `400 VALIDACAO`, com a lista `erros` (sobrescrita de `handleTypeMismatch`). Qualquer erro inesperado vira `500 ERRO_INTERNO` com mensagem neutra; o detalhe técnico vai só para o log.
-- A ser feito junto com o carrinho (primeiro corpo de requisição validado): sobrescrever o tratamento de `MethodArgumentNotValidException` para preencher a lista `erros` com campo e mensagem, porque a resposta padrão não diz qual campo falhou. Também lá: dados extras no erro (ex.: `produtoId` e `estoqueDisponivel` no `ESTOQUE_INSUFICIENTE`).
+- **Validação dos corpos JSON (feita com o carrinho):** a biblioteca `spring-boot-starter-validation` (Bean Validation, o padrão Java de validação, com o Hibernate Validator) confere as regras escritas nos campos dos records de requisição (ex.: `@NotNull`, `@Min(1)`, `@Max(99)`), ativadas por `@Valid` no Controller. Cada regra traz a mensagem em português (ex.: `@Min(value = 1, message = "deve ser no mínimo 1")`), para não depender do idioma do computador. O `TratadorDeErros` sobrescreve `handleMethodArgumentNotValid` e preenche a lista `erros` com `campo` e `mensagem`, em ordem de nome do campo.
+- JSON mal formado, corpo vazio ou texto onde deveria vir número (ex.: `"quantidade": "dois"`) também viram `400 VALIDACAO` (sobrescrita de `handleHttpMessageNotReadable`), com `erros: [{ "campo": "corpo", ... }]`.
+- **Dados extras no erro:** a `ErroDeNegocioException` aceita um terceiro argumento, um `Map` com campos extras, que o `TratadorDeErros` copia para a resposta. É assim que o `ESTOQUE_INSUFICIENTE` do carrinho leva `produtoId` e `estoqueDisponivel`.
+- A ordem dos campos no JSON da resposta pode ser diferente dos exemplos (ex.: `mensagem` antes de `campo`); isso não muda nada, porque o front-end lê cada campo pelo nome.
 - As mensagens de `detail` são em português e pensadas para aparecer ao cliente.
 
 ## 4. Catálogo
@@ -217,7 +220,7 @@ Resposta `200` (formato `PagedModel` do Spring Data):
 
 Erros: `400 VALIDACAO` (ex.: `busca` com mais de 60 caracteres) e `404 CATEGORIA_NAO_ENCONTRADA`.
 
-- Na busca longa, a resposta traz `"codigo": "VALIDACAO"` e o `detail` "A busca pode ter no máximo 60 caracteres.", **sem** a lista `erros` da seção 3.3. A regra é conferida no `CatalogoService`; a lista `erros` exigiria uma biblioteca de validação que ainda não está no projeto (decisão da fase 4). Os espaços nas pontas do texto são ignorados.
+- Na busca longa, a resposta traz `"codigo": "VALIDACAO"` e o `detail` "A busca pode ter no máximo 60 caracteres.", **sem** a lista `erros` da seção 3.3. A regra é conferida no `CatalogoService`. A biblioteca de validação entrou no projeto com o carrinho, mas ela confere corpos JSON; validar um parâmetro da URL como `busca` pediria outro tratamento de erro, sem ganho para o MVP (decisão da fase 4). Os espaços nas pontas do texto são ignorados.
 
 ### 4.3 `GET /api/produtos/{id}`
 
@@ -289,6 +292,13 @@ O carrinho é sempre o do usuário fixo. Ele é criado automaticamente na primei
 - `quantidadeTotalItens` é a soma das quantidades; o `Cabecalho` mostra esse número no ícone do carrinho.
 - `disponivel: false` aparece se o produto ficou sem estoque depois de entrar no carrinho. O item continua lá, mas o pedido não fecha até o cliente remover ou ajustar.
 - Carrinho vazio: `itens: []`, `quantidadeTotalItens: 0`, `total: 0.00`.
+- Os itens vêm na ordem em que entraram no carrinho.
+
+**Como está implementado (fase 4)**
+
+- O módulo `carrinho` guarda só o `produtoId` de cada item. Nome, preço e estoque vêm do `CatalogoService` (`buscarProduto`), e o estoque é conferido por `CatalogoService.conferirEstoque(produtoId, quantidade)`, que só lança o erro certo e não altera nada (03, seções 4.3 e 4.5). O pedido simulado vai usar o mesmo método.
+- O usuário vem da classe `UsuarioAtual`, do módulo `compartilhado` (C03). No MVP ela devolve sempre a usuária de teste do seed, achada pelo e-mail `ana@exemplo.com`. Quando houver login, só essa classe muda.
+- Todo erro acontece antes de qualquer mudança e desfaz a transação inteira: nada é gravado.
 
 ### 5.1 `GET /api/carrinho`
 
@@ -330,7 +340,7 @@ Corpo:
 
 `quantidade` vai de 1 a 99 e não pode passar do estoque. Para tirar o item, usa-se o `DELETE`.
 
-Resposta `200` com o carrinho. Erros: `400 VALIDACAO`, `404 ITEM_NAO_ENCONTRADO`, `409 ESTOQUE_INSUFICIENTE`.
+Resposta `200` com o carrinho. Erros: `400 VALIDACAO`, `404 ITEM_NAO_ENCONTRADO`, `409 ESTOQUE_INSUFICIENTE` e `409 PRODUTO_INDISPONIVEL`, quando o produto ficou sem estoque depois de entrar no carrinho (decisão da fase 4: é o mesmo erro do `POST`, mais preciso que `ESTOQUE_INSUFICIENTE` com estoque 0).
 
 ### 5.4 `DELETE /api/carrinho/itens/{produtoId}`
 
@@ -689,3 +699,4 @@ Cada pergunta tem um momento certo para ser respondida. Ao chegar nele, a respos
 - [springdoc-openapi v3.2.0: linha do Spring Boot 4.1 (GitHub)](https://github.com/springdoc/springdoc-openapi/releases/tag/v3.2.0)
 - [Spring Initializr: springdoc 3.2.0 para o Spring Boot 4.1 (GitHub)](https://github.com/spring-io/start.spring.io/pull/2315)
 - [springdoc-openapi: `@ParameterObject` para `Pageable` (documentação oficial)](https://springdoc.org/)
+- [Spring Boot: Validation com Bean Validation e Hibernate Validator (documentação oficial)](https://docs.spring.io/spring-boot/reference/io/validation.html)
