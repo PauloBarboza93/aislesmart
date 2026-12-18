@@ -2,9 +2,11 @@ package br.com.aislesmart.pedidos;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,8 +20,8 @@ import jakarta.persistence.Table;
 
 /**
  * Pedido simulado (03, seção 4.4). O id é o número do pedido (HU-04).
- * Por enquanto a classe só lê; criar pedido entra com o POST /api/pedidos.
- * O status não tem setter: só muda por um método próprio (D11).
+ * É criado pelo POST /api/pedidos com status RECEBIDO.
+ * O status não tem setter: só mudaria por um método próprio (D11), que fica para o futuro.
  */
 @Entity
 @Table(name = "pedido")
@@ -49,12 +51,32 @@ class Pedido {
     private OffsetDateTime statusAtualizadoEm;
 
     // Itens na ordem em que foram gravados.
-    @OneToMany(mappedBy = "pedido")
+    // cascade: salvar o pedido salva os itens junto.
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
     @OrderBy("id")
     private List<ItemPedido> itens = new ArrayList<>();
 
     // Construtor vazio exigido pelo JPA (Java Persistence API).
     protected Pedido() {
+    }
+
+    /**
+     * Pedido novo (04, seção 6.1): status RECEBIDO e total zero até os itens entrarem.
+     * O banco não tem valor padrão para as datas, então o Java preenche as duas.
+     */
+    Pedido(Long usuarioId) {
+        OffsetDateTime agora = OffsetDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+        this.usuarioId = usuarioId;
+        this.status = StatusPedido.RECEBIDO;
+        this.total = new BigDecimal("0.00");
+        this.criadoEm = agora;
+        this.statusAtualizadoEm = agora;
+    }
+
+    /** Copia nome e preço do momento da compra (D09) e soma o subtotal no total. */
+    void adicionarItem(Long produtoId, String nomeProduto, BigDecimal precoUnitario, int quantidade) {
+        itens.add(new ItemPedido(this, produtoId, nomeProduto, precoUnitario, quantidade));
+        total = total.add(precoUnitario.multiply(BigDecimal.valueOf(quantidade)));
     }
 
     Long getId() {

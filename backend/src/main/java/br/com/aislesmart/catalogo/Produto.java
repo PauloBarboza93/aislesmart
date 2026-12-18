@@ -94,6 +94,19 @@ public class Produto {
         return estoque > 0;
     }
 
+    /**
+     * Tira do estoque a quantidade vendida (HU-04). Sem "public": só o CatalogoService chama.
+     * O pedido confere o estoque antes; se mesmo assim faltar, é erro de programação (500),
+     * e a exceção desfaz a transação inteira.
+     */
+    void baixarEstoque(int quantidade) {
+        if (quantidade > estoque) {
+            throw new IllegalStateException(
+                    "Estoque do produto " + id + " insuficiente: " + estoque + " para baixar " + quantidade + ".");
+        }
+        estoque -= quantidade;
+    }
+
     public Long getId() {
         return id;
     }

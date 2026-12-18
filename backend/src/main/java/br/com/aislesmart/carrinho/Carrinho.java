@@ -97,6 +97,12 @@ class Carrinho {
         }
     }
 
+    /** Tira todos os itens (o pedido foi fechado). orphanRemoval apaga as linhas do banco. */
+    void esvaziar() {
+        itens.clear();
+        atualizadoEm = agora();
+    }
+
     Long getId() {
         return id;
     }

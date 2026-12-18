@@ -86,6 +86,15 @@ public class CarrinhoService {
         return montarResposta(carrinho);
     }
 
+    /**
+     * Esvazia o carrinho do usuário atual. Usado pelo pedido, dentro da transação dele
+     * (04, seção 6.1, passo 5): se o pedido falhar, o carrinho volta como estava.
+     */
+    @Transactional
+    public void esvaziarCarrinho() {
+        carrinhoDoUsuario().esvaziar();
+    }
+
     // Busca o carrinho do usuário atual; se não existir, cria um vazio.
     private Carrinho carrinhoDoUsuario() {
         Long usuarioId = usuarioAtual.id();

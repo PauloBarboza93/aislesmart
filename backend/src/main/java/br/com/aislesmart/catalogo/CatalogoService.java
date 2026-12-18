@@ -81,6 +81,19 @@ public class CatalogoService {
      * categoriaId é opcional: pode ser uma subcategoria ou um grupo; com um grupo,
      * entram os produtos de todas as subcategorias dele. Os dois filtros podem vir juntos.
      */
+    /**
+     * Baixa o estoque de um produto vendido (HU-04; 03, seção 4.4). Usado só pelo pedido,
+     * dentro da transação dele: se algo falhar depois, a baixa também é desfeita.
+     * Não precisa chamar save: o JPA grava sozinho a mudança no fim da transação.
+     */
+    @Transactional
+    public void baixarEstoque(Long produtoId, int quantidade) {
+        Produto produto = produtoRepository.findById(produtoId)
+                .orElseThrow(() -> new ErroDeNegocioException(CodigoErro.PRODUTO_NAO_ENCONTRADO,
+                        "Produto " + produtoId + " não encontrado."));
+        produto.baixarEstoque(quantidade);
+    }
+
     @Transactional(readOnly = true)
     public Page<ProdutoResumoDTO> listarProdutos(String busca, Long categoriaId, Pageable pagina) {
         String texto = textoDaBusca(busca);

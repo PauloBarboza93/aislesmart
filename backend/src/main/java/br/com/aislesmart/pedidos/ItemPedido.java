@@ -44,6 +44,14 @@ class ItemPedido {
     protected ItemPedido() {
     }
 
+    ItemPedido(Pedido pedido, Long produtoId, String nomeProduto, BigDecimal precoUnitario, int quantidade) {
+        this.pedido = pedido;
+        this.produtoId = produtoId;
+        this.nomeProduto = nomeProduto;
+        this.precoUnitario = precoUnitario;
+        this.quantidade = quantidade;
+    }
+
     Long getProdutoId() {
         return produtoId;
     }
