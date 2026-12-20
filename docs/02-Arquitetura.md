@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.8, em revisão por Paulo Oliveira. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.9, em revisão por Paulo Oliveira. v0.9 (19/12/2026): React Router aprovado para as rotas do front-end (versão 8, modo declarativo), seção 4. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -128,7 +128,7 @@ frontend/
     servicos/                 api.js (todas as chamadas ao back-end)
 ```
 
-- **Rotas entre páginas:** React Router (proposto).
+- **Rotas entre páginas:** React Router 8 (aprovado em 19/12/2026), no modo declarativo: o `BrowserRouter` envolve a aplicação e o `App.jsx` diz qual página aparece em cada endereço (ex.: `/produtos/5`). Assim o botão "voltar" do navegador e o link direto para um produto funcionam. O pacote se chama `react-router` (o antigo `react-router-dom` não existe mais na versão 8).
 - **Chamadas à API:** concentradas em `servicos/api.js`, para que nenhum componente fale com o back-end por conta própria.
 - **Proxy do Vite:** em desenvolvimento, o front-end (porta 5173) repassa tudo que começa com `/api` para o back-end (porta 8080). Isso evita erros de CORS (Cross-Origin Resource Sharing, compartilhamento entre origens diferentes).
 
@@ -295,3 +295,4 @@ Treze decisões já estão tomadas e não há perguntas em aberto neste document
 - [Hugging Face: usar o Ollama com modelos GGUF (documentação oficial)](https://huggingface.co/docs/hub/ollama)
 - [AGENTS.md: formato aberto de instruções para IA de código (site oficial)](https://agents.md/)
 - [Guia do Unsloth Studio: modelos por VRAM (InsiderLLM)](https://insiderllm.com/guides/unsloth-studio-setup-guide/)
+- [React Router: instalação no modo declarativo (documentação oficial)](https://reactrouter.com/start/declarative/installation)
