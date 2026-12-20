@@ -3,7 +3,7 @@
 > Loja online de alimentos com um assistente de compras por IA (Inteligência Artificial).
 > Projeto de estudo e portfólio, focado em engenharia de software com IA e em Machine Learning.
 
-**Status:** 🟡 em desenvolvimento. A documentação está completa (documentos 01 a 07). No back-end, o catálogo e o carrinho estão prontos: lista de produtos com busca sem acento, detalhe do produto, categorias, carrinho com conferência de estoque e página de testes Swagger UI. O pedido simulado vem a seguir.
+**Status:** 🟡 em desenvolvimento. A documentação está completa (documentos 01 a 07). No back-end, a loja básica está pronta: lista de produtos com busca sem acento, detalhe do produto, categorias, carrinho com conferência de estoque, pedido simulado (fechar o carrinho, baixar o estoque e ver "Meus pedidos") e página de testes Swagger UI. O front-end e o assistente com IA vêm a seguir.
 
 O nome vem de *aisle* (corredor do supermercado) + *smart* (inteligente): um "corredor inteligente" que ajuda o cliente a encontrar o que precisa conversando em português.
 
@@ -53,7 +53,7 @@ aislesmart/
   docs/        documentação do projeto (documentos 01 a 07)
   docker-compose.yml  banco PostgreSQL + pgvector no Docker
   .env.example        modelo das senhas e nomes do banco (o .env fica fora do Git)
-  backend/     Parte A: Java + Spring Boot (catálogo e carrinho prontos; pedido em construção)
+  backend/     Parte A: Java + Spring Boot (loja básica pronta: catálogo, carrinho e pedido)
   frontend/    Parte A: React + Tailwind (em breve)
   ml/          Parte B: Python, Machine Learning (em breve)
 ```
@@ -64,8 +64,8 @@ aislesmart/
 | --- | --- | --- |
 | [01-PRD](docs/01-PRD.md) | O que o produto faz e por quê: objetivos, escopo, histórias de usuário, métricas | ✅ Rascunho v0.5 |
 | [02-Arquitetura](docs/02-Arquitetura.md) | Como o sistema é montado: componentes, módulos, fluxos e decisões | ✅ Rascunho v0.8 |
-| [03-Modelo de dados](docs/03-Modelo-de-dados.md) | Tabelas, relacionamentos, vetores do RAG e dados de exemplo | ✅ Rascunho v0.3 |
-| [04-Contratos de API](docs/04-Contratos-de-API.md) | Endpoints da loja e do chat, formato de erros e eventos do streaming | ✅ Rascunho v0.7 |
+| [03-Modelo de dados](docs/03-Modelo-de-dados.md) | Tabelas, relacionamentos, vetores do RAG e dados de exemplo | ✅ Rascunho v0.4 |
+| [04-Contratos de API](docs/04-Contratos-de-API.md) | Endpoints da loja e do chat, formato de erros e eventos do streaming | ✅ Rascunho v0.8 |
 | [05-Ferramentas MCP](docs/05-Ferramentas-MCP.md) | Ferramentas que o assistente pode usar: entrada, saída, erros e servidor MCP | ✅ Rascunho v0.5 |
 | [06-Agentes](docs/06-Agentes.md) | Roteador, papel e instruções de cada agente, segurança e perguntas de teste | ✅ v1.1 |
 | [07-Machine Learning](docs/07-Machine-Learning.md) | Dados, treino, avaliação e publicação (Parte B) | ✅ v1.0 |
@@ -78,7 +78,8 @@ aislesmart/
 - [x] Ferramentas MCP (05)
 - [x] Agentes (06)
 - [x] Machine Learning (07)
-- [ ] Loja básica (catálogo, carrinho e pedido simulado)
+- [x] Loja básica no back-end (catálogo, carrinho e pedido simulado)
+- [ ] Telas da loja no front-end (React)
 - [ ] Assistente com LLM local e respostas em streaming
 - [ ] RAG com pgvector
 - [ ] Ferramentas e servidor MCP

@@ -6,7 +6,7 @@ Nov 13, 2026 · Paulo Oliveira
 
 Este documento define **quais dados o AisleSmart guarda e como eles se ligam**: tabelas, campos, regras e a parte do banco usada pela IA (vetores do RAG e memória do chat). O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, e este documento diz o que fica guardado no banco.
 
-- **Status:** rascunho v0.3 (09/12/2026): lista final do seed definida no `V3__dados_exemplo.sql` (seção 8). v0.2 (30/11/2026): tabelas criadas pelo Flyway (D16, seção 7.1). v0.1: primeira versão, em revisão por Paulo Oliveira.
+- **Status:** rascunho v0.4 (18/12/2026): `avancarStatus()` fica para o futuro (D11 e seção 4.4). v0.3 (09/12/2026): lista final do seed definida no `V3__dados_exemplo.sql` (seção 8). v0.2 (30/11/2026): tabelas criadas pelo Flyway (D16, seção 7.1). v0.1: primeira versão, em revisão por Paulo Oliveira.
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-10) e regras entre módulos do 02-Arquitetura (seção 3).
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 04-Contratos de API.
@@ -50,7 +50,7 @@ Dezesseis decisões foram tomadas na construção deste documento.
 | D08 | Carrinho não guarda preço; um produto por linha | O total usa sempre o preço atual; repetir o produto soma a quantidade |
 | D09 | `item_pedido` copia nome e preço (snapshot) | Mudança de preço não altera pedidos antigos |
 | D10 | 5 status, com `CANCELADO` só como status | A ação de cancelar fica fora do MVP |
-| D11 | Status só muda por `PedidosService.avancarStatus()`; pedidos prontos no seed | Teste da HU-09 sem código extra; avanço automático fácil no futuro |
+| D11 | Status só mudaria por `PedidosService.avancarStatus()`, **criado só no futuro** (no MVP nada muda o status); pedidos prontos no seed | Teste da HU-09 sem código extra; sem código que ninguém usa; avanço automático fácil no futuro |
 | D12 | Usuário com `id`, `nome`, `email` (único), `criado_em` | Mínimo necessário (PRD e LGPD); senha só com o login, como `senha_hash` |
 | D13 | Entre módulos: chave estrangeira no banco, só o id no Java | Cumpre a regra 1 da seção 3 do 02-Arquitetura |
 | D14 | Políticas divididas em pedaços por seção (`##`) | Cada resposta cita documento e seção (HU-07) |
@@ -297,10 +297,10 @@ stateDiagram-v2
 
 Regras:
 
-- O status só muda pelo método `PedidosService.avancarStatus()`. Nenhum outro lugar do código altera o campo `status` diretamente. Cada mudança atualiza `status_atualizado_em`.
+- No MVP, o status não muda: o pedido novo nasce `RECEBIDO`, e os outros status vêm dos pedidos do seed. A entidade `Pedido` não tem método para trocar o status. Decisão de 17/12/2026: o método `PedidosService.avancarStatus()` **fica para o futuro**, porque nada no MVP o chamaria. Quando for criado, será o único lugar que altera o `status`, e cada mudança atualizará `status_atualizado_em`.
 - `CANCELADO` existe só como status (aparece em pedidos do seed). A ação de cancelar fica fora do MVP.
 - Ao fechar o pedido, o estoque de cada produto é reduzido (HU-04), pelo `CatalogoService`.
-- Futuro: uma tarefa com `@Scheduled` do Spring pode avançar os status pelo tempo, chamando o mesmo `avancarStatus()` ([documentação do Spring](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)).
+- Futuro: uma tarefa com `@Scheduled` do Spring pode avançar os status pelo tempo, chamando esse `avancarStatus()` ([documentação do Spring](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)).
 
 ### 4.5 Ligação entre módulos
 

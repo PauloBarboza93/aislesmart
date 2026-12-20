@@ -6,7 +6,7 @@ Nov 15, 2026 · Paulo Oliveira
 
 Este documento define **como o front-end e o back-end conversam**: cada endereço (endpoint), o que ele recebe, o que devolve e quais erros pode dar. O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, o 03-Modelo de dados diz o que fica guardado, e este documento diz o que passa pela rede.
 
-- **Status:** rascunho v0.7 (16/12/2026): alinhado ao código do carrinho, já pronto na fase 4 (seções 3.3, 4.2 e 5). v0.6 (14/12/2026): alinhado ao código do catálogo, já pronto na fase 4 (seções 3.3, 4.2 e 8). v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
+- **Status:** rascunho v0.8 (18/12/2026): alinhado ao código dos pedidos, já pronto na fase 4 (seções 3.1, 6 e C13). v0.7 (16/12/2026): alinhado ao código do carrinho, já pronto na fase 4 (seções 3.3, 4.2 e 5). v0.6 (14/12/2026): alinhado ao código do catálogo, já pronto na fase 4 (seções 3.3, 4.2 e 8). v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-09), seções 4 e 5 do 02-Arquitetura e tabelas do 03-Modelo de dados.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 05-Ferramentas MCP.
@@ -53,7 +53,7 @@ Dezessete decisões foram tomadas na construção deste documento.
 | C10 | Toda alteração no carrinho devolve o carrinho inteiro, com o total recalculado | Cumpre a HU-03 e o front-end não faz contas (02-Arquitetura, seção 4) |
 | C11 | Falta de estoque e carrinho vazio respondem `409 Conflict`; dados mal preenchidos respondem `400 Bad Request` | 409 indica conflito com o estado atual do servidor (o estoque); 400 indica pedido mal formado |
 | C12 | Pedido inexistente e pedido de outro usuário recebem a mesma resposta `404` | Não revela que o pedido existe (HU-09) |
-| C13 | Não existe rota para mudar o status do pedido | Status só muda por `PedidosService.avancarStatus()` (D11); os pedidos de teste vêm do seed |
+| C13 | Não existe rota para mudar o status do pedido | Status só mudaria por `PedidosService.avancarStatus()` (D11), que fica para o futuro: no MVP nada muda o status; os pedidos de teste vêm do seed |
 | C14 | O chat responde com SSE (Server-Sent Events, eventos enviados pelo servidor), com seis tipos de evento | Texto aos poucos (HU-05), cards (HU-06), fonte (HU-07) e proposta com botão Confirmar (HU-08) na mesma resposta |
 | C15 | O `conversaId` é um UUID (Universally Unique Identifier, identificador único) criado pelo front-end; não há rota de histórico no MVP | A memória fica no back-end (03-Modelo de dados, seção 6.2); "Nova conversa" só gera outro UUID |
 | C16 | springdoc-openapi 3.x gera a página Swagger UI a partir dos Controllers | Permite testar a API no navegador antes do front-end ficar pronto e mostra a documentação no portfólio |
@@ -67,6 +67,7 @@ Dezessete decisões foram tomadas na construção deste documento.
 - Ids são números inteiros (o `BIGINT` do banco vira `Long` no Java e número no JSON).
 - Campos opcionais sem valor aparecem como `null` (ex.: `imagemUrl`).
 - Datas com hora seguem o ISO-8601 com fuso, ex.: `"2026-11-15T14:32:10.123-03:00"`; datas sem hora, ex.: `"2027-05-14"`. O Jackson 3, que vem no Spring Boot 4, já grava datas assim por padrão ([blog oficial do Spring](https://spring.io/blog/2025/10/07/introducing-jackson-3-support-in-spring/)).
+  - **Como está implementado (fase 4):** datas lidas do banco saem em UTC, com `Z` no fim (ex.: `"2026-12-09T18:52:10.666Z"`), porque o banco guarda o instante e o Hibernate devolve em UTC; datas que o Java acabou de criar saem com o fuso do computador (`-03:00`). As duas formas seguem o ISO-8601 e marcam o mesmo instante, e o front-end lê as duas com `new Date(...)`. As datas do seed têm 6 casas depois do segundo (vêm do `now()` do PostgreSQL); as criadas pelo Java têm 3. Decisão de 18/12/2026: aceitar assim, sem converter em cada DTO ([RFC 3339](https://www.rfc-editor.org/rfc/rfc3339)).
 - Dinheiro sempre com duas casas. O front-end mostra em reais com `Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })`.
 
 > **Para iniciante:** DTO é uma classe simples (no Java, um `record`) que só carrega os dados que vão para a rede. A entidade `Produto` do banco tem tudo; o `ProdutoResumoDTO` da listagem tem só o que o card precisa.
@@ -352,6 +353,13 @@ Se o produto existe mas não está no carrinho, a resposta também é `200` (o r
 
 ## 6. Pedidos
 
+**Como está implementado (fase 4)**
+
+- O módulo `pedidos` guarda só o `produtoId` de cada item, com nome e preço copiados na compra (D09). Ele nunca lê as tabelas dos outros módulos: pede os itens ao `CarrinhoService` (`verCarrinho`, que traz nome, preço e estoque de agora), baixa o estoque pelo `CatalogoService.baixarEstoque` e esvazia o carrinho pelo `CarrinhoService.esvaziarCarrinho` (03, seção 4.5).
+- O usuário vem da classe `UsuarioAtual` (C03), como no carrinho.
+- O Service se chama `PedidosService` (no plural), como no 03 (D11) e no C13.
+- Os números dos pedidos podem ter "buracos" (ex.: do 4 para o 9): no PostgreSQL, um número gerado automaticamente não volta quando a transação é desfeita, como nos testes automáticos ([documentação do PostgreSQL](https://www.postgresql.org/docs/current/functions-sequence.html)).
+
 ### 6.1 `POST /api/pedidos`
 
 Fecha o carrinho atual e cria o pedido simulado (HU-04). Não tem corpo: o pedido é sempre feito a partir do carrinho do usuário.
@@ -369,7 +377,7 @@ Resposta `201`, com o cabeçalho `Location: /api/pedidos/{id}` e o pedido no cor
 Erros:
 
 - `409 CARRINHO_VAZIO`;
-- `409 ESTOQUE_INSUFICIENTE`, com a lista dos itens com problema. Nada é gravado e o carrinho fica como estava:
+- `409 ESTOQUE_INSUFICIENTE`, com a lista dos itens com problema, na ordem do carrinho. Um produto que zerou depois de entrar no carrinho também entra nesta lista, com `estoqueDisponivel: 0` (decisão de 17/12/2026: uma resposta só pode ter um código, e o pedido precisa mostrar todos os problemas de uma vez; o `PUT` do carrinho, que confere um produto só, continua respondendo `PRODUTO_INDISPONIVEL`). Nada é gravado e o carrinho fica como estava:
 
 ```json
 {
@@ -387,7 +395,9 @@ Erros:
 
 ### 6.2 `GET /api/pedidos`
 
-Lista os pedidos do usuário, do mais novo para o mais antigo. Não tem paginação, porque o usuário de teste tem poucos pedidos.
+Lista os pedidos do usuário, do mais novo para o mais antigo (o id desempata dois pedidos do mesmo instante). Não tem paginação, porque o usuário de teste tem poucos pedidos.
+
+`quantidadeItens` é a **soma das quantidades** (2 cafés + 1 leite = 3), igual ao `quantidadeTotalItens` do carrinho.
 
 Resposta `200`:
 
@@ -428,7 +438,8 @@ Resposta `200`:
 }
 ```
 
-- `nomeProduto` e `precoUnitario` são os valores copiados no momento da compra (D09), mesmo que o produto tenha mudado depois.
+- `nomeProduto` e `precoUnitario` são os valores copiados no momento da compra (D09), mesmo que o produto tenha mudado depois. O `total` é o gravado no pedido, e não uma conta com os preços de agora.
+- Os itens vêm na ordem em que foram gravados.
 - Erro: `404 PEDIDO_NAO_ENCONTRADO`, tanto para pedido inexistente quanto para pedido de outro usuário (C12).
 
 **Status do pedido**
@@ -681,6 +692,9 @@ Cada pergunta tem um momento certo para ser respondida. Ao chegar nele, a respos
 
 ## Fontes
 
+- [Spring Data JPA: consultas montadas pelo nome do método (documentação oficial)](https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html)
+- [PostgreSQL: funções de sequência; números gerados não voltam no rollback (documentação oficial)](https://www.postgresql.org/docs/current/functions-sequence.html)
+- [RFC 3339: formato de data e hora da internet (IETF)](https://www.rfc-editor.org/rfc/rfc3339)
 - [PostgreSQL: extensão `unaccent` (documentação oficial)](https://www.postgresql.org/docs/current/unaccent.html)
 
 - [RFC 9457: Problem Details for HTTP APIs (IETF)](https://www.rfc-editor.org/rfc/rfc9457)
