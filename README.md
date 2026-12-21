@@ -54,7 +54,7 @@ aislesmart/
   docker-compose.yml  banco PostgreSQL + pgvector no Docker
   .env.example        modelo das senhas e nomes do banco (o .env fica fora do Git)
   backend/     Parte A: Java + Spring Boot (loja básica pronta: catálogo, carrinho e pedido)
-  frontend/    Parte A: React + Tailwind (em breve)
+  frontend/    Parte A: React + Tailwind (esqueleto criado; telas em construção)
   ml/          Parte B: Python, Machine Learning (em breve)
 ```
 
