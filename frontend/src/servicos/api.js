@@ -1,0 +1,45 @@
+// Todas as chamadas ao back-end ficam neste arquivo (02-Arquitetura, seção 4).
+// Os caminhos e os formatos seguem o 04-Contratos de API.
+
+// Faz a requisição e devolve o JSON da resposta.
+// Se o back-end responder com erro (Problem Details, 04 seção 3.3), lança um Error
+// com a mensagem em português do campo "detail" e guarda o resto da resposta.
+async function pedir(caminho, opcoes = {}) {
+  let resposta
+  try {
+    resposta = await fetch(caminho, {
+      ...opcoes,
+      headers: { 'Content-Type': 'application/json', ...opcoes.headers },
+    })
+  } catch {
+    throw new Error('Não foi possível falar com o servidor.')
+  }
+
+  const texto = await resposta.text()
+  let corpo = null
+  try {
+    corpo = texto ? JSON.parse(texto) : null
+  } catch {
+    corpo = null
+  }
+
+  if (!resposta.ok) {
+    const mensagem =
+      corpo?.detail ??
+      'Não foi possível falar com o servidor. Confira se o back-end está ligado.'
+    const erro = new Error(mensagem)
+    erro.status = resposta.status
+    erro.codigo = corpo?.codigo // ex.: "ESTOQUE_INSUFICIENTE"
+    erro.dados = corpo // resposta inteira (ex.: produtoId, estoqueDisponivel)
+    throw erro
+  }
+
+  return corpo
+}
+
+// ---------- Catálogo (04, seção 4) ----------
+
+// Grupos com as subcategorias, em ordem alfabética (4.1).
+export function listarCategorias() {
+  return pedir('/api/categorias')
+}
