@@ -1,0 +1,29 @@
+import { Link, NavLink } from 'react-router'
+
+// Deixa o link da página atual em verde e negrito.
+function estiloDoLink({ isActive }) {
+  return isActive ? 'font-semibold text-green-700' : 'text-gray-600 hover:text-green-700'
+}
+
+function Cabecalho() {
+  return (
+    <header className="border-b border-gray-200 bg-white">
+      <nav className="mx-auto flex max-w-5xl items-center gap-6 px-6 py-4">
+        <Link to="/" className="text-2xl font-bold text-green-700">
+          AisleSmart
+        </Link>
+        <NavLink to="/" end className={estiloDoLink}>
+          Catálogo
+        </NavLink>
+        <NavLink to="/carrinho" className={estiloDoLink}>
+          Carrinho
+        </NavLink>
+        <NavLink to="/pedidos" className={estiloDoLink}>
+          Meus pedidos
+        </NavLink>
+      </nav>
+    </header>
+  )
+}
+
+export default Cabecalho
