@@ -43,3 +43,15 @@ async function pedir(caminho, opcoes = {}) {
 export function listarCategorias() {
   return pedir('/api/categorias')
 }
+
+// Lista de produtos em páginas (4.2). Todos os filtros são opcionais:
+// busca (texto), categoriaId (grupo ou subcategoria) e page (começa em 0).
+// Devolve { content: [produtos], page: { size, number, totalElements, totalPages } }.
+export function listarProdutos({ busca, categoriaId, page } = {}) {
+  const parametros = new URLSearchParams()
+  if (busca) parametros.set('busca', busca)
+  if (categoriaId) parametros.set('categoriaId', categoriaId)
+  if (page) parametros.set('page', page)
+  const consulta = parametros.toString()
+  return pedir(consulta ? `/api/produtos?${consulta}` : '/api/produtos')
+}
