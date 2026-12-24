@@ -12,3 +12,10 @@ export function formatarPreco(valor) {
 export function formatarEmbalagem(quantidade, unidade) {
   return `${formatoNumero.format(quantidade)} ${unidade}`
 }
+
+// "2027-05-14" → "14/05/2027". Monta o texto direto, sem new Date(), porque
+// new Date("2027-05-14") é lido em UTC e no Brasil (UTC-3) viraria o dia 13.
+export function formatarData(dataIso) {
+  const [ano, mes, dia] = dataIso.split('-')
+  return `${dia}/${mes}/${ano}`
+}

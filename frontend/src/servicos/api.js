@@ -55,3 +55,8 @@ export function listarProdutos({ busca, categoriaId, page } = {}) {
   const consulta = parametros.toString()
   return pedir(consulta ? `/api/produtos?${consulta}` : '/api/produtos')
 }
+
+// Detalhe completo de um produto (4.3). Produto que não existe → erro 404 PRODUTO_NAO_ENCONTRADO.
+export function buscarProduto(id) {
+  return pedir(`/api/produtos/${id}`)
+}
