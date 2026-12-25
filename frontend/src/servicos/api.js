@@ -100,3 +100,9 @@ export function fecharPedido() {
   return pedir('/api/pedidos', { method: 'POST' })
 }
 
+// Pedidos da usuária, do mais novo para o mais antigo (6.2).
+// Cada um: { id, status, total, quantidadeItens, criadoEm }.
+export function listarPedidos() {
+  return pedir('/api/pedidos')
+}
+
