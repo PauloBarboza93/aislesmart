@@ -60,3 +60,15 @@ export function listarProdutos({ busca, categoriaId, page } = {}) {
 export function buscarProduto(id) {
   return pedir(`/api/produtos/${id}`)
 }
+
+// ---------- Carrinho (04, seção 5) ----------
+
+// Adiciona um produto ao carrinho (5.2). Se ele já estiver lá, o back-end soma a quantidade.
+// Devolve o carrinho atualizado. Erros possíveis: 409 PRODUTO_INDISPONIVEL e 409 ESTOQUE_INSUFICIENTE.
+export function adicionarAoCarrinho(produtoId, quantidade) {
+  return pedir('/api/carrinho/itens', {
+    method: 'POST',
+    body: JSON.stringify({ produtoId, quantidade }),
+  })
+}
+
