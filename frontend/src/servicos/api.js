@@ -91,3 +91,12 @@ export function removerDoCarrinho(produtoId) {
   return pedir(`/api/carrinho/itens/${produtoId}`, { method: 'DELETE' })
 }
 
+// ---------- Pedidos (04, seção 6) ----------
+
+// Fecha o carrinho e cria o pedido simulado (6.1). Não tem corpo: usa o carrinho do usuário.
+// Devolve o pedido criado (formato da seção 6.3). Erros: 409 CARRINHO_VAZIO e
+// 409 ESTOQUE_INSUFICIENTE, com a lista "itens" ([{ produtoId, estoqueDisponivel }]) em erro.dados.
+export function fecharPedido() {
+  return pedir('/api/pedidos', { method: 'POST' })
+}
+

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { formatarEmbalagem, formatarPreco } from '../formatos.js'
-import { alterarQuantidade, removerDoCarrinho, verCarrinho } from '../servicos/api.js'
+import { alterarQuantidade, fecharPedido, removerDoCarrinho, verCarrinho } from '../servicos/api.js'
 
-// Carrinho (HU-03): itens, quantidades, subtotais e total. Fechar o pedido (HU-04) vem depois.
+// Carrinho (HU-03): itens, quantidades, subtotais e total. Fechar o pedido (HU-04).
 function Carrinho() {
   const [carrinho, setCarrinho] = useState(null) // { itens, quantidadeTotalItens, total }
   const [erro, setErro] = useState(null)
   const [ocupado, setOcupado] = useState(false) // true enquanto uma alteração está sendo enviada
+  const [semEstoque, setSemEstoque] = useState([]) // itens recusados ao fechar o pedido
+  const [pedidoCriado, setPedidoCriado] = useState(null) // pedido devolvido pelo back-end
 
   // Busca o carrinho quando a página abre.
   useEffect(() => {
@@ -20,10 +22,46 @@ function Carrinho() {
   function enviar(acao) {
     setOcupado(true)
     setErro(null)
+    setSemEstoque([])
     acao()
       .then(setCarrinho)
       .catch((e) => setErro(e.message)) // ex.: "Só há 3 unidades de Café em estoque."
       .finally(() => setOcupado(false))
+  }
+
+  // Fecha o pedido (HU-04). O back-end confere o estoque de todos os itens, cria o pedido,
+  // baixa o estoque e esvazia o carrinho, tudo numa transação só (04, seção 6.1).
+  function fechar() {
+    setOcupado(true)
+    setErro(null)
+    setSemEstoque([])
+    fecharPedido()
+      .then(setPedidoCriado)
+      .catch((e) => {
+        setErro(e.message) // ex.: "Alguns itens não têm estoque suficiente."
+        if (e.codigo === 'ESTOQUE_INSUFICIENTE') setSemEstoque(e.dados.itens)
+      })
+      .finally(() => setOcupado(false))
+  }
+
+  if (pedidoCriado) {
+    return (
+      <section>
+        <h1 className="text-2xl font-bold">Pedido recebido!</h1>
+        <p className="mt-4 text-gray-700">
+          Pedido nº {pedidoCriado.id} · Total: {formatarPreco(pedidoCriado.total)}
+        </p>
+        <p className="mt-1 text-gray-600">O carrinho foi esvaziado e o estoque já foi atualizado.</p>
+        <div className="mt-4 flex gap-4">
+          <Link to="/pedidos" className="text-green-700 hover:underline">
+            Ver meus pedidos
+          </Link>
+          <Link to="/" className="text-green-700 hover:underline">
+            Continuar comprando
+          </Link>
+        </div>
+      </section>
+    )
   }
 
   if (!carrinho) {
@@ -42,10 +80,29 @@ function Carrinho() {
     )
   }
 
+  const temIndisponivel = carrinho.itens.some((item) => !item.disponivel)
+
+  // O erro de estoque só traz o id do produto; o nome vem do próprio carrinho.
+  function nomeDoProduto(produtoId) {
+    return carrinho.itens.find((item) => item.produtoId === produtoId)?.nome ?? `Produto ${produtoId}`
+  }
+
   return (
     <section>
       <h1 className="text-2xl font-bold">Carrinho</h1>
       {erro && <p className="mt-4 text-red-700">{erro}</p>}
+      {semEstoque.length > 0 && (
+        <ul className="mt-2 list-disc pl-6 text-sm text-red-700">
+          {semEstoque.map((problema) => (
+            <li key={problema.produtoId}>
+              {nomeDoProduto(problema.produtoId)}:{' '}
+              {problema.estoqueDisponivel === 0
+                ? 'sem estoque'
+                : `só há ${problema.estoqueDisponivel} em estoque`}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <ul className="mt-4 space-y-3">
         {carrinho.itens.map((item) => (
@@ -112,6 +169,20 @@ function Carrinho() {
         <span className="text-2xl font-bold text-green-700">
           Total: {formatarPreco(carrinho.total)}
         </span>
+      </div>
+
+      <div className="mt-4 flex flex-col items-end gap-1">
+        <button
+          type="button"
+          onClick={fechar}
+          disabled={ocupado || temIndisponivel}
+          className="rounded bg-green-700 px-6 py-2 text-white disabled:opacity-40"
+        >
+          {ocupado ? 'Aguarde...' : 'Fechar pedido'}
+        </button>
+        {temIndisponivel && (
+          <p className="text-sm text-red-700">Remova os itens indisponíveis para fechar o pedido.</p>
+        )}
       </div>
     </section>
   )
