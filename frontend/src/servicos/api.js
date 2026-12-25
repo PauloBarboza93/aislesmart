@@ -63,6 +63,12 @@ export function buscarProduto(id) {
 
 // ---------- Carrinho (04, seção 5) ----------
 
+// Carrinho atual da usuária de teste (5.1). Nunca dá 404: é criado na primeira consulta.
+// Devolve { itens, quantidadeTotalItens, total, atualizadoEm }.
+export function verCarrinho() {
+  return pedir('/api/carrinho')
+}
+
 // Adiciona um produto ao carrinho (5.2). Se ele já estiver lá, o back-end soma a quantidade.
 // Devolve o carrinho atualizado. Erros possíveis: 409 PRODUTO_INDISPONIVEL e 409 ESTOQUE_INSUFICIENTE.
 export function adicionarAoCarrinho(produtoId, quantidade) {
@@ -70,5 +76,18 @@ export function adicionarAoCarrinho(produtoId, quantidade) {
     method: 'POST',
     body: JSON.stringify({ produtoId, quantidade }),
   })
+}
+
+// Define a quantidade exata de um item que já está no carrinho (5.3). Devolve o carrinho atualizado.
+export function alterarQuantidade(produtoId, quantidade) {
+  return pedir(`/api/carrinho/itens/${produtoId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ quantidade }),
+  })
+}
+
+// Tira o item do carrinho (5.4). Devolve o carrinho atualizado, já com o novo total.
+export function removerDoCarrinho(produtoId) {
+  return pedir(`/api/carrinho/itens/${produtoId}`, { method: 'DELETE' })
 }
 
