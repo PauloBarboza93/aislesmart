@@ -106,3 +106,9 @@ export function listarPedidos() {
   return pedir('/api/pedidos')
 }
 
+// Detalhe de um pedido (6.3): itens com nome e preço copiados na hora da compra (D09).
+// Pedido inexistente ou de outro usuário → erro 404 PEDIDO_NAO_ENCONTRADO (C12).
+export function buscarPedido(id) {
+  return pedir(`/api/pedidos/${id}`)
+}
+

@@ -4,6 +4,7 @@ import { formatarDataHora, formatarPreco, textoDoStatus } from '../formatos.js'
 import { listarPedidos } from '../servicos/api.js'
 
 // Meus pedidos (HU-09): do mais novo para o mais antigo, como o back-end já manda.
+// Cada pedido é um link para o detalhe (/pedidos/10).
 function Pedidos() {
   const [pedidos, setPedidos] = useState(null)
   const [erro, setErro] = useState(null)
@@ -32,10 +33,11 @@ function Pedidos() {
       ) : (
         <ul className="mt-4 space-y-3">
           {pedidos.map((pedido) => (
-            <li
-              key={pedido.id}
-              className="flex flex-wrap items-center gap-4 rounded-lg border border-gray-200 bg-white p-4"
-            >
+            <li key={pedido.id}>
+              <Link
+                to={`/pedidos/${pedido.id}`}
+                className="flex flex-wrap items-center gap-4 rounded-lg border border-gray-200 bg-white p-4 hover:border-green-600"
+              >
               <div className="min-w-48 flex-1">
                 <p className="font-semibold">Pedido nº {pedido.id}</p>
                 <p className="text-sm text-gray-600">{formatarDataHora(pedido.criadoEm)}</p>
@@ -53,6 +55,7 @@ function Pedidos() {
                 {pedido.quantidadeItens} {pedido.quantidadeItens === 1 ? 'unidade' : 'unidades'}
               </span>
               <span className="w-28 text-right font-semibold">{formatarPreco(pedido.total)}</span>
+              </Link>
             </li>
           ))}
         </ul>
