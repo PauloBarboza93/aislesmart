@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { useCarrinho } from '../contextos/carrinho.js'
 import { formatarEmbalagem, formatarPreco } from '../formatos.js'
 import { alterarQuantidade, fecharPedido, removerDoCarrinho, verCarrinho } from '../servicos/api.js'
 
 // Carrinho (HU-03): itens, quantidades, subtotais e total. Fechar o pedido (HU-04).
 function Carrinho() {
+  const { atualizarQuantidade } = useCarrinho()
   const [carrinho, setCarrinho] = useState(null) // { itens, quantidadeTotalItens, total }
   const [erro, setErro] = useState(null)
   const [ocupado, setOcupado] = useState(false) // true enquanto uma alteração está sendo enviada
@@ -14,9 +16,18 @@ function Carrinho() {
   // Busca o carrinho quando a página abre.
   useEffect(() => {
     verCarrinho()
-      .then(setCarrinho)
+      .then((dados) => {
+        setCarrinho(dados)
+        atualizarQuantidade(dados.quantidadeTotalItens)
+      })
       .catch((e) => setErro(e.message))
-  }, [])
+  }, [atualizarQuantidade]) // atualizarQuantidade nunca muda, então isto roda uma vez só
+
+  // Guarda o carrinho que o back-end devolveu e atualiza o número do cabeçalho.
+  function mostrar(dados) {
+    setCarrinho(dados)
+    atualizarQuantidade(dados.quantidadeTotalItens)
+  }
 
   // Toda alteração devolve o carrinho inteiro já recalculado pelo back-end (subtotais e total).
   function enviar(acao) {
@@ -24,7 +35,7 @@ function Carrinho() {
     setErro(null)
     setSemEstoque([])
     acao()
-      .then(setCarrinho)
+      .then(mostrar)
       .catch((e) => setErro(e.message)) // ex.: "Só há 3 unidades de Café em estoque."
       .finally(() => setOcupado(false))
   }
@@ -36,7 +47,10 @@ function Carrinho() {
     setErro(null)
     setSemEstoque([])
     fecharPedido()
-      .then(setPedidoCriado)
+      .then((pedido) => {
+        setPedidoCriado(pedido)
+        atualizarQuantidade(0) // o back-end esvaziou o carrinho
+      })
       .catch((e) => {
         setErro(e.message) // ex.: "Alguns itens não têm estoque suficiente."
         if (e.codigo === 'ESTOQUE_INSUFICIENTE') setSemEstoque(e.dados.itens)

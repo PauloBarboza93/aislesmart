@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { formatarData, formatarEmbalagem, formatarPreco } from '../formatos.js'
+import { useCarrinho } from '../contextos/carrinho.js'
 import { adicionarAoCarrinho, buscarProduto } from '../servicos/api.js'
 
 // Detalhe de um produto (HU-02). O número vem do endereço: /produtos/5 → id "5".
 function Produto() {
   const { id } = useParams()
+  const { atualizarQuantidade } = useCarrinho()
   const [produto, setProduto] = useState(null)
   const [erro, setErro] = useState(null)
   const [quantidade, setQuantidade] = useState('1') // texto da caixa; vira número ao enviar
@@ -28,12 +30,13 @@ function Produto() {
     setEnviando(true)
     setAviso(null)
     adicionarAoCarrinho(produto.id, qtd)
-      .then(() =>
+      .then((carrinho) => {
+        atualizarQuantidade(carrinho.quantidadeTotalItens) // o número do cabeçalho muda na hora
         setAviso({
           tipo: 'sucesso',
           texto: `${qtd} ${qtd === 1 ? 'unidade adicionada' : 'unidades adicionadas'} ao carrinho.`,
-        }),
-      )
+        })
+      })
       .catch((e) => setAviso({ tipo: 'erro', texto: e.message })) // ex.: "Só há 2 unidades de ..."
       .finally(() => setEnviando(false))
   }
