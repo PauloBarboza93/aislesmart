@@ -54,6 +54,8 @@ class CarrinhoControllerTest {
         // Começa sem carrinho, mesmo que exista um de testes manuais (desfeito no fim do teste).
         jdbc.update("DELETE FROM item_carrinho WHERE carrinho_id IN (SELECT id FROM carrinho WHERE usuario_id = ?)", anaId);
         jdbc.update("DELETE FROM carrinho WHERE usuario_id = ?", anaId);
+        // Estoque fixo do café: os pedidos feitos à mão na loja baixam o estoque de verdade.
+        jdbc.update("UPDATE produto SET estoque = 30 WHERE nome = ?", "Café em Grãos Torra Média");
     }
 
     // Os ids mudam se o banco for recriado, então o teste acha o produto pelo nome.
@@ -173,7 +175,7 @@ class CarrinhoControllerTest {
 
     @Test
     void somaQuePassaDoEstoqueDa409ENaoMudaNada() throws Exception {
-        // O café tem 30 em estoque no seed: 25 cabem, 25 + 6 = 31 não.
+        // O café começa com 30 em estoque (@BeforeEach): 25 cabem, 25 + 6 = 31 não.
         Long cafe = idDoProduto("Café em Grãos Torra Média");
         adicionar(cafe, 25).andExpect(status().isOk());
 
@@ -227,7 +229,7 @@ class CarrinhoControllerTest {
         Long cafe = idDoProduto("Café em Grãos Torra Média");
         adicionar(cafe, 2).andExpect(status().isOk());
 
-        // O café tem 30 em estoque no seed.
+        // O café começa com 30 em estoque (@BeforeEach).
         alterar(cafe, 31)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value("ESTOQUE_INSUFICIENTE"))
