@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.9, em revisão por Paulo Oliveira. v0.9 (19/12/2026): React Router aprovado para as rotas do front-end (versão 8, modo declarativo), seção 4. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.10, em revisão por Paulo Oliveira. v0.10 (27/12/2026): seção 4 alinhada ao código das telas da loja, já pronto na fase 4 (páginas, `formatos.js` e Context do carrinho). v0.9 (19/12/2026): React Router aprovado para as rotas do front-end (versão 8, modo declarativo), seção 4. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -120,19 +120,34 @@ frontend/
   package.json
   vite.config.js              proxy: /api -> localhost:8080
   src/
-    main.jsx
+    main.jsx                  BrowserRouter + CarrinhoProvider envolvendo o App
     App.jsx                   rotas das páginas
-    paginas/                  Catalogo.jsx, Produto.jsx, Carrinho.jsx, Pedido.jsx
+    formatos.js               preço, embalagem, datas e texto do status
+    paginas/                  Catalogo.jsx, Produto.jsx, Carrinho.jsx, Pedidos.jsx, Pedido.jsx
     componentes/              Cabecalho.jsx, CardProduto.jsx
-    chat/                     WidgetChat.jsx, MensagemChat.jsx, BotaoConfirmar.jsx
+    contextos/                carrinho.js, CarrinhoProvider.jsx (número de itens no cabeçalho)
+    chat/                     WidgetChat.jsx, MensagemChat.jsx, BotaoConfirmar.jsx (fase 5)
     servicos/                 api.js (todas as chamadas ao back-end)
 ```
 
+| Rota | Página | O que mostra |
+| --- | --- | --- |
+| `/` | `Catalogo.jsx` | Cards dos produtos, busca, filtro por categoria e páginas de 12 (HU-01) |
+| `/produtos/:id` | `Produto.jsx` | Detalhe do produto e botão "Adicionar ao carrinho" (HU-02) |
+| `/carrinho` | `Carrinho.jsx` | Itens, quantidades, total e botão "Fechar pedido" (HU-03 e HU-04) |
+| `/pedidos` | `Pedidos.jsx` | Lista "Meus pedidos" (HU-09) |
+| `/pedidos/:id` | `Pedido.jsx` | Detalhe de um pedido, com nome e preço da compra (D09) |
+
 - **Rotas entre páginas:** React Router 8 (aprovado em 19/12/2026), no modo declarativo: o `BrowserRouter` envolve a aplicação e o `App.jsx` diz qual página aparece em cada endereço (ex.: `/produtos/5`). Assim o botão "voltar" do navegador e o link direto para um produto funcionam. O pacote se chama `react-router` (o antigo `react-router-dom` não existe mais na versão 8).
-- **Chamadas à API:** concentradas em `servicos/api.js`, para que nenhum componente fale com o back-end por conta própria.
+- **Chamadas à API:** concentradas em `servicos/api.js`, para que nenhum componente fale com o back-end por conta própria. Quando o back-end responde com erro, a função `pedir` lança um erro com a mensagem de `detail` e o `codigo` (04, seção 3), e a página mostra essa mensagem.
+- **Formatos:** `formatos.js` reúne o que é só aparência: preço em reais (`Intl.NumberFormat`), embalagem ("500 g", "1,5 L"), data de validade, data e hora no horário de Brasília (`Intl.DateTimeFormat` com `America/Sao_Paulo`) e o texto de cada status do pedido. A validade é só uma data, sem hora, então é montada a partir do texto, sem `new Date`, que a leria em UTC e poderia mostrar o dia anterior.
+- **Número de itens no cabeçalho:** feito com o Context do React (`contextos/`). O `CarrinhoProvider` guarda o número e envolve a aplicação; o `Cabecalho` lê esse número, e as páginas que mudam o carrinho o atualizam com o `quantidadeTotalItens` que o back-end devolve (04, seção 5). Assim não é preciso passar o número de componente em componente.
+- **Depois de fechar o pedido:** a confirmação ("Pedido recebido!", com o número e o total) aparece na própria página do carrinho, com os links "Ver meus pedidos" e "Continuar comprando", em vez de levar o cliente para outra página.
 - **Proxy do Vite:** em desenvolvimento, o front-end (porta 5173) repassa tudo que começa com `/api` para o back-end (porta 8080). Isso evita erros de CORS (Cross-Origin Resource Sharing, compartilhamento entre origens diferentes).
 
 > **Para iniciante:** CORS é uma proteção do navegador que bloqueia chamadas entre endereços diferentes. O proxy faz o navegador "achar" que tudo vem do mesmo lugar.
+
+> **Para iniciante:** Context é um jeito do React deixar um valor disponível para qualquer componente dentro dele, sem passar esse valor de pai para filho em cada nível ([documentação do React](https://react.dev/learn/passing-data-deeply-with-context)).
 
 ## 5. Fluxo de uma pergunta
 
@@ -284,6 +299,8 @@ Treze decisões já estão tomadas e não há perguntas em aberto neste document
 - [x] Modelo base para o fine-tuning (cerca de 4B parâmetros): **`Qwen3-4B-Instruct-2507`**, escolhido no 07-Machine Learning (M07, 25/11/2026).
 
 ## Fontes
+
+- [Passing Data Deeply with Context (documentação do React)](https://react.dev/learn/passing-data-deeply-with-context)
 
 - [Spring AI 2.0.0 GA (blog oficial do Spring)](https://spring.io/blog/2026/06/12/spring-ai-2-0-0-GA-available-now/)
 - [Spring AI 2.0.0-M1: Spring Boot 4 e Java 21 (blog oficial do Spring)](https://spring.io/blog/2025/12/11/spring-ai-2-0-0-M1-available-now/)

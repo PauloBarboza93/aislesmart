@@ -2,7 +2,9 @@
 
 JavaScript + React + Vite + Tailwind CSS.
 
-Esqueleto criado com o modelo oficial do Vite (React em JavaScript). As telas da loja estão em construção. A estrutura planejada está na seção 4 do documento [02-Arquitetura](../docs/02-Arquitetura.md).
+Criado com o modelo oficial do Vite (React em JavaScript). As telas da loja estão prontas: catálogo, detalhe do produto, carrinho, fechar pedido e "Meus pedidos". As páginas, as rotas e a organização das pastas estão na seção 4 do documento [02-Arquitetura](../docs/02-Arquitetura.md).
+
+As telas buscam os dados no back-end, então ligue-o antes (veja "Como rodar" no [README do back-end](../backend/README.md)).
 
 ## Como rodar
 

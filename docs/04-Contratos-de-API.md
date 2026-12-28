@@ -6,7 +6,7 @@ Nov 15, 2026 · Paulo Oliveira
 
 Este documento define **como o front-end e o back-end conversam**: cada endereço (endpoint), o que ele recebe, o que devolve e quais erros pode dar. O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, o 03-Modelo de dados diz o que fica guardado, e este documento diz o que passa pela rede.
 
-- **Status:** rascunho v0.8 (18/12/2026): alinhado ao código dos pedidos, já pronto na fase 4 (seções 3.1, 6 e C13). v0.7 (16/12/2026): alinhado ao código do carrinho, já pronto na fase 4 (seções 3.3, 4.2 e 5). v0.6 (14/12/2026): alinhado ao código do catálogo, já pronto na fase 4 (seções 3.3, 4.2 e 8). v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
+- **Status:** rascunho v0.9 (27/12/2026): telas da loja prontas na fase 4; anotado como o front-end usa as respostas do carrinho e do pedido (seções 5 e 6.1). v0.8 (18/12/2026): alinhado ao código dos pedidos, já pronto na fase 4 (seções 3.1, 6 e C13). v0.7 (16/12/2026): alinhado ao código do carrinho, já pronto na fase 4 (seções 3.3, 4.2 e 5). v0.6 (14/12/2026): alinhado ao código do catálogo, já pronto na fase 4 (seções 3.3, 4.2 e 8). v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-09), seções 4 e 5 do 02-Arquitetura e tabelas do 03-Modelo de dados.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 05-Ferramentas MCP.
@@ -290,7 +290,7 @@ O carrinho é sempre o do usuário fixo. Ele é criado automaticamente na primei
 ```
 
 - `precoUnitario` é sempre o preço **atual** do produto, porque o carrinho não guarda preço (D08). O `subtotal` e o `total` são calculados no back-end a cada resposta (HU-03).
-- `quantidadeTotalItens` é a soma das quantidades; o `Cabecalho` mostra esse número no ícone do carrinho.
+- `quantidadeTotalItens` é a soma das quantidades; o `Cabecalho` mostra esse número ao lado do link do carrinho. Toda página que muda o carrinho atualiza o número com a própria resposta, sem outra chamada (02-Arquitetura, seção 4).
 - `disponivel: false` aparece se o produto ficou sem estoque depois de entrar no carrinho. O item continua lá, mas o pedido não fecha até o cliente remover ou ajustar.
 - Carrinho vazio: `itens: []`, `quantidadeTotalItens: 0`, `total: 0.00`.
 - Os itens vêm na ordem em que entraram no carrinho.
@@ -373,6 +373,8 @@ O que acontece, numa única transação (tudo ou nada):
 5. Esvazia o carrinho.
 
 Resposta `201`, com o cabeçalho `Location: /api/pedidos/{id}` e o pedido no corpo (formato da seção 6.3).
+
+**Na tela (fase 4):** a página do carrinho mostra a confirmação com o `id` e o `total` do corpo e zera o número do cabeçalho; ela não segue o `Location`. Com `ESTOQUE_INSUFICIENTE`, a página procura cada `produtoId` no carrinho e mostra "Nome: só há N em estoque" (ou "sem estoque").
 
 Erros:
 
