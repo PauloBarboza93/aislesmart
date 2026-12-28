@@ -30,7 +30,21 @@
 		<java.version>21</java.version>
 		<!-- springdoc 3.2.0: última versão da linha do Spring Boot 4.1 (a 3.2.1 já é para o Boot 4.2) -->
 		<springdoc.version>3.2.0</springdoc.version>
+		<!-- Spring AI 2.0.x: linha do Spring Boot 4.0 e 4.1 (a 2.1 já é para o Boot 4.2) -->
+		<spring-ai.version>2.0.4</spring-ai.version>
 	</properties>
+	<!-- Lista de versões do Spring AI: as dependências dele não precisam repetir a versão -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.springframework.ai</groupId>
+				<artifactId>spring-ai-bom</artifactId>
+				<version>${spring-ai.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -63,6 +77,11 @@
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>${springdoc.version}</version>
+		</dependency>
+		<!-- Assistente: conversa com o LLM local pelo Ollama (02, seção 1) -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-model-ollama</artifactId>
 		</dependency>
 
 		<dependency>

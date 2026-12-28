@@ -21,3 +21,11 @@ spring:
     hibernate:
       # Só confere se as entidades batem com as tabelas; quem cria as tabelas é o Flyway (03, D16).
       ddl-auto: validate
+  ai:
+    ollama:
+      # O Ollama roda no WSL2, junto com o back-end (02, seção 7).
+      base-url: http://localhost:11434
+      chat:
+        model: qwen3:8b
+        # Desliga o modo "pensar" do qwen3, para a resposta começar mais rápido.
+        think: false
