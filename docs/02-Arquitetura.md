@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.10, em revisão por Paulo Oliveira. v0.10 (27/12/2026): seção 4 alinhada ao código das telas da loja, já pronto na fase 4 (páginas, `formatos.js` e Context do carrinho). v0.9 (19/12/2026): React Router aprovado para as rotas do front-end (versão 8, modo declarativo), seção 4. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.11, em revisão por Paulo Oliveira. v0.11 (27/12/2026): o Ollama roda no WSL2, e não mais direto no Windows (seções 2 e 7, ADR 02). v0.10 (27/12/2026): seção 4 alinhada ao código das telas da loja, já pronto na fase 4 (páginas, `formatos.js` e Context do carrinho). v0.9 (19/12/2026): React Router aprovado para as rotas do front-end (versão 8, modo declarativo), seção 4. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -58,7 +58,7 @@ flowchart TB
     F -->|HTTP/JSON e streaming| B
     CAT & CAR & PED -->|JPA| DB[("PostgreSQL + pgvector<br/>Docker · porta 5432")]
     AS -->|vetores| DB
-    AS -->|chat e embeddings| OL["Ollama (Windows, GPU)<br/>qwen3:8b + nomic-embed-text"]
+    AS -->|chat e embeddings| OL["Ollama (WSL2, GPU)<br/>qwen3:8b + nomic-embed-text"]
     ML["Parte B: ML em Python<br/>WSL2 · treina o modelo ajustado"] -.->|modelo treinado| OL
 ```
 
@@ -196,15 +196,15 @@ O agente de produtos filtra por `tipo = produto` e o de políticas por `tipo = p
 
 ## 7. Ambiente local
 
-O PostgreSQL roda em Docker; o Ollama roda direto no Windows, para usar a placa de vídeo sem configuração extra.
+O PostgreSQL roda em Docker; o Ollama roda no WSL2 (Windows Subsystem for Linux, um Linux dentro do Windows), junto com o back-end. Ele usa a placa de vídeo pelo driver NVIDIA do Windows: **nenhum driver é instalado dentro do WSL2** ([documentação da NVIDIA](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)). Testado em 27/12/2026 com o Ollama 0.40.26: o `qwen3:8b` roda 100% na RTX 4060.
 
 | Serviço | Onde roda | Porta | Como iniciar |
 | --- | --- | --- | --- |
 | Front-end | Vite | 5173 | `npm run dev` |
 | Back-end | Spring Boot | 8080 | `mvnw spring-boot:run` |
 | PostgreSQL + pgvector | Docker Desktop | 5432 | `docker compose up -d` |
-| Ollama | Windows (nativo) | 11434 | Inicia junto com o Windows |
-| Notebooks de ML (Parte B) | Python no WSL2 (Windows Subsystem for Linux, um Linux dentro do Windows) | 8888 | jupyter lab |
+| Ollama | WSL2 | 11434 | Inicia sozinho com o WSL2 (serviço do `systemd`) |
+| Notebooks de ML (Parte B) | Python no WSL2 | 8888 | jupyter lab |
 
 **Repositório (monorepo)**
 
@@ -276,7 +276,7 @@ Treze decisões já estão tomadas e não há perguntas em aberto neste document
 | ADR | Decisão | Motivo |
 | --- | --- | --- |
 | 01 | Monólito modular | Mais simples para o primeiro projeto; fácil de separar depois |
-| 02 | Ollama nativo no Windows | Usa a GPU (Graphics Processing Unit, placa de vídeo) sem configuração extra no Docker |
+| 02 | Ollama no WSL2 (até a v0.10: nativo no Windows) | Fica no mesmo lugar que o back-end, que o acessa em `localhost:11434` sem ajuste de rede; usa a GPU (Graphics Processing Unit, placa de vídeo) pelo driver do Windows; todos os comandos no mesmo terminal. Mudança aprovada em 27/12/2026, antes de existir código que usa o Ollama |
 | 03 | pgvector no mesmo PostgreSQL | Um banco só para a loja e para o RAG |
 | 04 | Confirmação de carrinho por botão | O LLM nunca altera dados sozinho |
 | 05 | JavaScript, sem TypeScript | Preferência de stack definida no início |
@@ -310,6 +310,8 @@ Treze decisões já estão tomadas e não há perguntas em aberto neste document
 - [Spring AI: MCP Server Boot Starter (documentação oficial)](https://docs.spring.io/spring-ai/reference/2.1/api/mcp/mcp-server-boot-starter-docs.html)
 - [Spring AI 2.0: versões do Spring Boot com suporte (documentação oficial)](https://docs.spring.io/spring-ai/reference/2.0/getting-started.html)
 - [Hugging Face: usar o Ollama com modelos GGUF (documentação oficial)](https://huggingface.co/docs/hub/ollama)
+- [Ollama: instalação no Linux (documentação oficial)](https://docs.ollama.com/linux)
+- [NVIDIA: CUDA no WSL, só o driver do Windows (documentação oficial)](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)
 - [AGENTS.md: formato aberto de instruções para IA de código (site oficial)](https://agents.md/)
 - [Guia do Unsloth Studio: modelos por VRAM (InsiderLLM)](https://insiderllm.com/guides/unsloth-studio-setup-guide/)
 - [React Router: instalação no modo declarativo (documentação oficial)](https://reactrouter.com/start/declarative/installation)

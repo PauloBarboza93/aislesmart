@@ -33,7 +33,7 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 | Back-end | Java 21, Spring Boot 4.1.3 (não subir para 4.2 enquanto o Spring AI 2.0 só der suporte a 4.0 e 4.1), Spring AI 2.0, Maven com wrapper (`mvnw`), Flyway, springdoc-openapi 3.2.0 (não subir para 3.2.1, que já é da linha do Spring Boot 4.2), `spring-boot-starter-validation` (Bean Validation: regras como `@NotNull` e `@Min` nos records de requisição, com mensagens em português) |
 | Front-end | React + Vite + Tailwind, em **JavaScript** (sem TypeScript); React Router 8 para as rotas (aprovado em 19/12; modo declarativo com `BrowserRouter`; pacote `react-router`, não `react-router-dom`); Tailwind 4 pelo plugin `@tailwindcss/vite` (sem `tailwind.config.js`); oxlint para conferir o código (veio no modelo oficial do Vite) |
 | Banco | PostgreSQL 18 + pgvector (imagem Docker `pgvector/pgvector:pg18`, no `docker-compose.yml`) |
-| IA | Ollama no Windows: `qwen3:8b` (chat) e `nomic-embed-text` (embeddings); MCP Inspector para testes (fase 7) |
+| IA | Ollama no WSL2: `qwen3:8b` (chat) e `nomic-embed-text` (embeddings); MCP Inspector para testes (fase 7) |
 | Parte B | Python, scikit-learn, Hugging Face, Unsloth |
 
 **Regra mais importante:** nunca adicione uma linguagem, biblioteca, dependência ou ferramenta que não esteja nesta lista ou nos documentos sem **avisar antes e esperar a aprovação**. Explique o que ela é, por que é necessária e qual é a alternativa sem ela.
@@ -84,6 +84,15 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 | Ver se está rodando | `docker compose ps` |
 | Desligar (mantém os dados) | `docker compose down` |
 | Apagar os dados e começar do zero (pergunte antes) | `docker compose down -v` |
+
+**Ollama (LLM local)**, em qualquer pasta do WSL2. Ele inicia sozinho com o WSL2 e atende em `http://localhost:11434`.
+
+| Para | Comando |
+| --- | --- |
+| Instalar (só na primeira vez; precisa do `zstd`; não instalar driver NVIDIA no WSL2) | `curl -fsSL https://ollama.com/install.sh \| sh` |
+| Baixar o modelo do chat (cerca de 5 GB, só na primeira vez) | `ollama pull qwen3:8b` |
+| Ver se está ligado | `systemctl is-active ollama` |
+| Ver o modelo carregado e se usa a placa de vídeo (`100% GPU`) | `ollama ps` |
 
 **Back-end (Spring Boot)**, dentro da pasta `backend/`. Antes, o banco precisa estar ligado (`docker compose up -d`) e o `.env` criado: o back-end lê usuário, senha e nome do banco desse arquivo, e o Flyway roda as migrações ao ligar.
 
