@@ -1,10 +1,18 @@
 package br.com.aislesmart.assistente;
 
+import java.time.Duration;
+import java.util.concurrent.TimeoutException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * Conversa com o LLM (Large Language Model, modelo de linguagem grande) que roda no Ollama.
@@ -12,6 +20,8 @@ import reactor.core.publisher.Flux;
  */
 @Service
 public class AssistenteService {
+
+    private static final Logger log = LoggerFactory.getLogger(AssistenteService.class);
 
     /** Instrução que o modelo recebe antes de cada mensagem do cliente. */
     private static final String INSTRUCAO = """
@@ -26,16 +36,20 @@ public class AssistenteService {
             """;
 
     private final ChatClient chatClient;
+    private final Duration tempoLimite;
 
     // O Spring AI entrega o Builder já ligado ao Ollama, com o modelo do application.yml.
-    AssistenteService(ChatClient.Builder builder) {
+    AssistenteService(ChatClient.Builder builder,
+            @Value("${aislesmart.assistente.tempo-limite}") Duration tempoLimite) {
         this.chatClient = builder.defaultSystem(INSTRUCAO).build();
+        this.tempoLimite = tempoLimite;
     }
 
     /**
      * Envia a mensagem ao modelo e devolve a resposta aos poucos (HU-05).
      * Flux é uma sequência de valores que chegam com o tempo: aqui, vários eventos
      * "texto", na ordem em que o modelo escreve, e um "fim" depois do último.
+     * Se algo falhar, o último evento é um "erro", e o texto que já chegou continua na tela.
      */
     public Flux<ServerSentEvent<Object>> responder(String mensagem) {
         Flux<ServerSentEvent<Object>> textos = chatClient.prompt()
@@ -44,7 +58,31 @@ public class AssistenteService {
                 .content()
                 .map(pedaco -> evento("texto", new EventoTexto(pedaco)));
 
-        return textos.concatWithValues(evento("fim", new EventoFim(null)));
+        // Relógio da resposta inteira: o cache() faz todos os pedaços olharem para o mesmo relógio,
+        // em vez de cada pedaço começar uma contagem nova.
+        Mono<Long> relogio = Mono.delay(tempoLimite).cache();
+
+        return textos
+                .concatWithValues(evento("fim", new EventoFim(null)))
+                // Se o relógio tocar antes do "fim", cancela o pedido ao Ollama e gera TimeoutException.
+                .timeout(relogio, evento -> relogio)
+                .onErrorResume(erro -> Flux.just(evento("erro", traduzir(erro))));
+    }
+
+    /** Transforma a falha num dos três erros do chat (06, seção 6). O detalhe técnico vai só para o log. */
+    private EventoErro traduzir(Throwable erro) {
+        if (erro instanceof WebClientRequestException) { // não conseguiu falar com o Ollama
+            log.warn("Ollama indisponível: {}", erro.getMessage());
+            return new EventoErro("ASSISTENTE_INDISPONIVEL",
+                    "O assistente está fora do ar. Tente de novo em instantes.");
+        }
+        if (erro instanceof TimeoutException) {
+            log.warn("O modelo não terminou a resposta em {} segundos", tempoLimite.toSeconds());
+            return new EventoErro("TEMPO_ESGOTADO",
+                    "O assistente demorou demais para responder. Tente de novo ou faça uma pergunta mais curta.");
+        }
+        log.error("Erro inesperado no chat", erro);
+        return new EventoErro("ERRO_INTERNO", "Algo deu errado. Tente de novo em instantes.");
     }
 
     private ServerSentEvent<Object> evento(String nome, Object dados) {

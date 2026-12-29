@@ -22,7 +22,8 @@ public class ChatController {
     /**
      * POST /api/chat: a resposta chega aos poucos, em SSE (Server-Sent Events, eventos
      * enviados pelo servidor). O "produces" diz ao Spring para usar esse formato.
-     * Erro: 400 VALIDACAO, em JSON normal, antes de a resposta começar.
+     * Erro: 400 VALIDACAO, em JSON normal, antes de a resposta começar. Falhas depois disso
+     * chegam como um evento "erro" (04, seção 7.2).
      */
     @PostMapping(path = "/api/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<Object>> conversar(@Valid @RequestBody MensagemChatRequest pedido) {

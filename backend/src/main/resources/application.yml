@@ -29,3 +29,9 @@ spring:
         model: qwen3:8b
         # Desliga o modo "pensar" do qwen3, para a resposta começar mais rápido.
         think: false
+
+# Configurações próprias do projeto (não são do Spring).
+aislesmart:
+  assistente:
+    # Tempo máximo para o modelo terminar uma resposta; depois disso, erro TEMPO_ESGOTADO (04, seção 7.4).
+    tempo-limite: 120s

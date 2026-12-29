@@ -7,7 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.ConnectException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -17,11 +20,14 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 
 import br.com.aislesmart.compartilhado.TratadorDeErros;
 import reactor.core.publisher.Flux;
@@ -34,10 +40,11 @@ class ChatControllerTest {
 
     private static final String CONVERSA = "6f1c2a9e-3b4d-4c8e-9a51-2d7e8f0b1c34";
 
-    /** Faz o papel do qwen3:8b: guarda o que recebeu e responde em três pedaços. */
+    /** Faz o papel do qwen3:8b: guarda o que recebeu e responde em três pedaços, se o teste não mudar a resposta. */
     static class ModeloDeMentira implements ChatModel {
 
         private Prompt recebido;
+        private Flux<String> resposta = Flux.just("Olá", "! Como posso", " ajudar?");
 
         @Override
         public ChatResponse call(Prompt prompt) {
@@ -47,15 +54,15 @@ class ChatControllerTest {
         @Override
         public Flux<ChatResponse> stream(Prompt prompt) {
             recebido = prompt;
-            return Flux.just("Olá", "! Como posso", " ajudar?")
-                    .map(texto -> new ChatResponse(List.of(new Generation(new AssistantMessage(texto)))));
+            return resposta.map(texto -> new ChatResponse(List.of(new Generation(new AssistantMessage(texto)))));
         }
     }
 
     private final ModeloDeMentira modelo = new ModeloDeMentira();
 
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new ChatController(new AssistenteService(ChatClient.builder(modelo))))
+            .standaloneSetup(new ChatController(
+                    new AssistenteService(ChatClient.builder(modelo), Duration.ofSeconds(2))))
             .setControllerAdvice(new TratadorDeErros())
             .build();
 
@@ -68,6 +75,13 @@ class ChatControllerTest {
 
     private String corpo(String mensagem) {
         return "{\"conversaId\": \"" + CONVERSA + "\", \"mensagem\": \"" + mensagem + "\"}";
+    }
+
+    // Envia "oi" e devolve tudo o que chegou, do primeiro ao último evento.
+    private String conversar() throws Exception {
+        MvcResult resposta = enviar(corpo("oi")).andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(resposta)).andExpect(status().isOk());
+        return resposta.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
     @Test
@@ -125,5 +139,40 @@ class ChatControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigo").value("VALIDACAO"))
                 .andExpect(jsonPath("$.erros[0].campo").value("conversaId"));
+    }
+
+    // ===== Falhas durante a resposta (06, seção 6) =====
+
+    @Test
+    void ollamaDesligadoViraAssistenteIndisponivel() throws Exception {
+        modelo.resposta = Flux.error(new WebClientRequestException(new ConnectException("Connection refused"),
+                HttpMethod.POST, URI.create("http://localhost:11434/api/chat"), new HttpHeaders()));
+
+        assertThat(conversar()).isEqualTo("""
+                event:erro
+                data:{"codigo":"ASSISTENTE_INDISPONIVEL","mensagem":"O assistente está fora do ar. Tente de novo em instantes."}
+
+                """);
+    }
+
+    @Test
+    void respostaQueNaoTerminaViraTempoEsgotado() throws Exception {
+        // Escreve um pedaço e trava; o tempo limite deste teste é de 2 segundos.
+        modelo.resposta = Flux.just("Olá").concatWith(Flux.never());
+
+        assertThat(conversar())
+                .contains("{\"conteudo\":\"Olá\"}") // o que já chegou não se perde
+                .contains("\"codigo\":\"TEMPO_ESGOTADO\"")
+                .doesNotContain("event:fim");
+    }
+
+    @Test
+    void falhaInesperadaNaoMostraDetalheInterno() throws Exception {
+        modelo.resposta = Flux.error(new IllegalStateException("detalhe interno que o cliente não pode ver"));
+
+        assertThat(conversar())
+                .contains("\"codigo\":\"ERRO_INTERNO\"")
+                .doesNotContain("detalhe interno")
+                .doesNotContain("event:fim");
     }
 }
