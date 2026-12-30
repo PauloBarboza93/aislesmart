@@ -1,11 +1,14 @@
 package br.com.aislesmart.assistente;
 
 import java.time.Duration;
+import java.util.UUID;
 import java.util.concurrent.TimeoutException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;
@@ -39,9 +42,14 @@ public class AssistenteService {
     private final Duration tempoLimite;
 
     // O Spring AI entrega o Builder já ligado ao Ollama, com o modelo do application.yml.
-    AssistenteService(ChatClient.Builder builder,
+    // O MessageChatMemoryAdvisor age em volta de cada chamada: antes, junta as mensagens anteriores
+    // da conversa; depois, guarda a pergunta e a resposta.
+    AssistenteService(ChatClient.Builder builder, ChatMemory memoria,
             @Value("${aislesmart.assistente.tempo-limite}") Duration tempoLimite) {
-        this.chatClient = builder.defaultSystem(INSTRUCAO).build();
+        this.chatClient = builder
+                .defaultSystem(INSTRUCAO)
+                .defaultAdvisors(MessageChatMemoryAdvisor.builder(memoria).build())
+                .build();
         this.tempoLimite = tempoLimite;
     }
 
@@ -51,9 +59,10 @@ public class AssistenteService {
      * "texto", na ordem em que o modelo escreve, e um "fim" depois do último.
      * Se algo falhar, o último evento é um "erro", e o texto que já chegou continua na tela.
      */
-    public Flux<ServerSentEvent<Object>> responder(String mensagem) {
+    public Flux<ServerSentEvent<Object>> responder(UUID conversaId, String mensagem) {
         Flux<ServerSentEvent<Object>> textos = chatClient.prompt()
                 .user(mensagem)
+                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, conversaId.toString()))
                 .stream()
                 .content()
                 .map(pedaco -> evento("texto", new EventoTexto(pedaco)));

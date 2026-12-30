@@ -15,7 +15,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -62,7 +64,9 @@ class ChatControllerTest {
 
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new ChatController(
-                    new AssistenteService(ChatClient.builder(modelo), Duration.ofSeconds(2))))
+                    // Sem repositório, esta memória fica só no Java: o teste não precisa do banco.
+                    new AssistenteService(ChatClient.builder(modelo), MessageWindowChatMemory.builder().build(),
+                            Duration.ofSeconds(2))))
             .setControllerAdvice(new TratadorDeErros())
             .build();
 
@@ -74,12 +78,20 @@ class ChatControllerTest {
     }
 
     private String corpo(String mensagem) {
-        return "{\"conversaId\": \"" + CONVERSA + "\", \"mensagem\": \"" + mensagem + "\"}";
+        return corpo(CONVERSA, mensagem);
+    }
+
+    private String corpo(String conversaId, String mensagem) {
+        return "{\"conversaId\": \"" + conversaId + "\", \"mensagem\": \"" + mensagem + "\"}";
     }
 
     // Envia "oi" e devolve tudo o que chegou, do primeiro ao último evento.
     private String conversar() throws Exception {
-        MvcResult resposta = enviar(corpo("oi")).andExpect(request().asyncStarted()).andReturn();
+        return conversar(CONVERSA, "oi");
+    }
+
+    private String conversar(String conversaId, String mensagem) throws Exception {
+        MvcResult resposta = enviar(corpo(conversaId, mensagem)).andExpect(request().asyncStarted()).andReturn();
         mockMvc.perform(asyncDispatch(resposta)).andExpect(status().isOk());
         return resposta.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
@@ -139,6 +151,28 @@ class ChatControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigo").value("VALIDACAO"))
                 .andExpect(jsonPath("$.erros[0].campo").value("conversaId"));
+    }
+
+    // ===== Memória da conversa (06, seção 5.2) =====
+
+    @Test
+    void modeloRecebeAsMensagensAnterioresDaConversa() throws Exception {
+        conversar(CONVERSA, "Meu nome é Ana");
+        conversar(CONVERSA, "Qual é o meu nome?");
+
+        // A primeira mensagem é a instrução; depois, a conversa em ordem.
+        assertThat(modelo.recebido.getInstructions()).extracting(Message::getText)
+                .hasSize(4)
+                .endsWith("Meu nome é Ana", "Olá! Como posso ajudar?", "Qual é o meu nome?");
+    }
+
+    @Test
+    void umaConversaNaoVeAOutra() throws Exception {
+        conversar(CONVERSA, "Meu nome é Ana");
+        conversar("0b9d7c52-1f0e-4f7a-8a43-5c1d2e3f4a5b", "Qual é o meu nome?");
+
+        // Só a instrução e a pergunta nova.
+        assertThat(modelo.recebido.getInstructions()).hasSize(2);
     }
 
     // ===== Falhas durante a resposta (06, seção 6) =====

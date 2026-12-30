@@ -29,6 +29,12 @@ spring:
         model: qwen3:8b
         # Desliga o modo "pensar" do qwen3, para a resposta começar mais rápido.
         think: false
+    chat:
+      memory:
+        repository:
+          jdbc:
+            # Cria a tabela SPRING_AI_CHAT_MEMORY ao ligar, se ela não existir (03, seção 6.2).
+            initialize-schema: always
 
 # Configurações próprias do projeto (não são do Spring).
 aislesmart:

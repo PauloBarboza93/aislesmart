@@ -27,6 +27,6 @@ public class ChatController {
      */
     @PostMapping(path = "/api/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<Object>> conversar(@Valid @RequestBody MensagemChatRequest pedido) {
-        return assistenteService.responder(pedido.mensagem());
+        return assistenteService.responder(pedido.conversaId(), pedido.mensagem());
     }
 }

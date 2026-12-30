@@ -8,8 +8,8 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Corpo do POST /api/chat: { "conversaId": "6f1c2a9e-...", "mensagem": "Quero um café" } (04, seção 7.1).
- * O conversaId é um UUID (identificador único) criado pelo front-end. Por enquanto ele só é conferido;
- * passa a ser usado quando o chat ganhar memória.
+ * O conversaId é um UUID (identificador único) criado pelo front-end: ele separa a memória de uma
+ * conversa da outra.
  */
 public record MensagemChatRequest(
         @NotNull(message = "é obrigatório")
