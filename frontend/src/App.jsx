@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import WidgetChat from './chat/WidgetChat.jsx'
 import Cabecalho from './componentes/Cabecalho.jsx'
 import Carrinho from './paginas/Carrinho.jsx'
 import Catalogo from './paginas/Catalogo.jsx'
@@ -21,6 +22,8 @@ function App() {
           <Route path="*" element={<p>Página não encontrada.</p>} />
         </Routes>
       </main>
+      {/* Fora das rotas: aparece em todas as páginas e a conversa continua ao trocar de página. */}
+      <WidgetChat />
     </div>
   )
 }

@@ -15,26 +15,29 @@ async function pedir(caminho, opcoes = {}) {
     throw new Error('Não foi possível falar com o servidor.')
   }
 
-  const texto = await resposta.text()
-  let corpo = null
-  try {
-    corpo = texto ? JSON.parse(texto) : null
-  } catch {
-    corpo = null
-  }
-
-  if (!resposta.ok) {
-    const mensagem =
-      corpo?.detail ??
-      'Não foi possível falar com o servidor. Confira se o back-end está ligado.'
-    const erro = new Error(mensagem)
-    erro.status = resposta.status
-    erro.codigo = corpo?.codigo // ex.: "ESTOQUE_INSUFICIENTE"
-    erro.dados = corpo // resposta inteira (ex.: produtoId, estoqueDisponivel)
-    throw erro
-  }
-
+  const corpo = await lerJson(resposta)
+  if (!resposta.ok) throw criarErro(resposta.status, corpo)
   return corpo
+}
+
+// Lê o JSON da resposta; se ela vier vazia ou não for JSON, devolve null.
+async function lerJson(resposta) {
+  const texto = await resposta.text()
+  try {
+    return texto ? JSON.parse(texto) : null
+  } catch {
+    return null
+  }
+}
+
+function criarErro(status, corpo) {
+  const mensagem =
+    corpo?.detail ?? 'Não foi possível falar com o servidor. Confira se o back-end está ligado.'
+  const erro = new Error(mensagem)
+  erro.status = status
+  erro.codigo = corpo?.codigo // ex.: "ESTOQUE_INSUFICIENTE"
+  erro.dados = corpo // resposta inteira (ex.: produtoId, estoqueDisponivel)
+  return erro
 }
 
 // ---------- Catálogo (04, seção 4) ----------
@@ -112,3 +115,33 @@ export function buscarPedido(id) {
   return pedir(`/api/pedidos/${id}`)
 }
 
+// ---------- Chat com o assistente (04, seção 7) ----------
+
+// Envia a mensagem e chama aoReceberEvento(tipo, dados) para cada evento que chega:
+// "texto" ({ conteudo }), várias vezes, e por último "fim" ou "erro" ({ codigo, mensagem }).
+// Não usa a função pedir porque a resposta chega aos poucos, e não num JSON só.
+export async function enviarMensagem(conversaId, mensagem, aoReceberEvento) {
+  const resposta = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify({ conversaId, mensagem }),
+  })
+  if (!resposta.ok) throw criarErro(resposta.status, await lerJson(resposta))
+
+  const leitor = resposta.body.pipeThrough(new TextDecoderStream()).getReader()
+  let sobra = ''
+  while (true) {
+    const { value, done } = await leitor.read()
+    if (done) break
+    // Uma linha em branco separa os eventos. O último bloco pode ter chegado pela metade,
+    // então fica guardado até o resto chegar.
+    sobra += value
+    const blocos = sobra.split('\n\n')
+    sobra = blocos.pop()
+    for (const bloco of blocos) {
+      const tipo = bloco.match(/^event:(.*)$/m)?.[1].trim()
+      const dados = bloco.match(/^data:(.*)$/m)?.[1]
+      if (tipo && dados) aoReceberEvento(tipo, JSON.parse(dados))
+    }
+  }
+}
