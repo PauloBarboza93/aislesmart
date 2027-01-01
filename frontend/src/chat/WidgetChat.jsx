@@ -1,16 +1,50 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { enviarMensagem } from '../servicos/api.js'
 import MensagemChat from './MensagemChat.jsx'
+
+// Nome da conversa guardada no sessionStorage, a memória do navegador que dura enquanto a aba
+// estiver aberta. É por isso que a conversa continua na tela depois do F5.
+const CHAVE = 'aislesmart-chat'
+
+function novaConversa() {
+  // O conversaId separa a memória desta conversa das outras no back-end (04, seção 7.1).
+  return { conversaId: crypto.randomUUID(), mensagens: [] }
+}
+
+function lerConversaGuardada() {
+  const guardada = sessionStorage.getItem(CHAVE)
+  if (!guardada) return novaConversa()
+  const conversa = JSON.parse(guardada)
+  // Se a página foi recarregada no meio de uma resposta, o resto dela não chega mais.
+  const mensagens = conversa.mensagens.map((m) =>
+    m.escrevendo ? { ...m, escrevendo: false, erro: 'A resposta foi interrompida.' } : m,
+  )
+  return { ...conversa, mensagens }
+}
 
 // Janela do chat com o assistente, no canto da tela, em todas as páginas (HU-05).
 function WidgetChat() {
   const [aberto, setAberto] = useState(false)
-  // Separa a memória desta conversa das outras no back-end (04, seção 7.1).
-  const [conversaId] = useState(() => crypto.randomUUID())
-  // Cada mensagem: { id, autor: 'cliente' ou 'assistente', texto, erro }.
-  const [mensagens, setMensagens] = useState([])
+  // { conversaId, mensagens }. Cada mensagem: { id, autor: 'cliente' ou 'assistente', texto,
+  // erro, escrevendo }.
+  const [conversa, setConversa] = useState(lerConversaGuardada)
   const [digitado, setDigitado] = useState('')
   const [respondendo, setRespondendo] = useState(false)
+  const listaRef = useRef(null) // a lista de mensagens na tela, para rolar até o fim
+
+  useEffect(() => {
+    sessionStorage.setItem(CHAVE, JSON.stringify(conversa))
+  }, [conversa])
+
+  // Rola até a última mensagem ao abrir a janela e a cada pedaço que chega.
+  useEffect(() => {
+    if (listaRef.current) listaRef.current.scrollTop = listaRef.current.scrollHeight
+  }, [conversa, aberto])
+
+  // Muda só a lista de mensagens; o conversaId continua o mesmo.
+  function mudarMensagens(mudar) {
+    setConversa((atual) => ({ ...atual, mensagens: mudar(atual.mensagens) }))
+  }
 
   async function enviar(evento) {
     evento.preventDefault() // não recarrega a página
@@ -19,22 +53,22 @@ function WidgetChat() {
 
     // Mostra a pergunta e um balão vazio, que vai sendo preenchido com a resposta.
     const respostaId = crypto.randomUUID()
-    setMensagens((atuais) => [
+    mudarMensagens((atuais) => [
       ...atuais,
       { id: crypto.randomUUID(), autor: 'cliente', texto },
-      { id: respostaId, autor: 'assistente', texto: '' },
+      { id: respostaId, autor: 'assistente', texto: '', escrevendo: true },
     ])
     setDigitado('')
     setRespondendo(true)
 
     // Troca só o balão da resposta; os outros continuam iguais.
     function mudarResposta(mudar) {
-      setMensagens((atuais) => atuais.map((m) => (m.id === respostaId ? mudar(m) : m)))
+      mudarMensagens((atuais) => atuais.map((m) => (m.id === respostaId ? mudar(m) : m)))
     }
 
     let terminou = false
     try {
-      await enviarMensagem(conversaId, texto, (tipo, dados) => {
+      await enviarMensagem(conversa.conversaId, texto, (tipo, dados) => {
         if (tipo === 'texto') mudarResposta((m) => ({ ...m, texto: m.texto + dados.conteudo }))
         if (tipo === 'erro') mudarResposta((m) => ({ ...m, erro: dados.mensagem }))
         if (tipo === 'fim' || tipo === 'erro') terminou = true
@@ -46,6 +80,7 @@ function WidgetChat() {
         erro instanceof TypeError ? 'Não foi possível falar com o servidor.' : erro.message
       mudarResposta((m) => ({ ...m, erro: mensagem }))
     } finally {
+      mudarResposta((m) => ({ ...m, escrevendo: false }))
       setRespondendo(false)
     }
   }
@@ -69,16 +104,26 @@ function WidgetChat() {
     >
       <div className="flex items-center justify-between rounded-t-lg bg-green-700 px-4 py-3 text-white">
         <h2 className="font-bold">Assistente</h2>
-        <button type="button" onClick={() => setAberto(false)} className="text-sm underline">
-          Fechar
-        </button>
+        <div className="flex gap-4 text-sm">
+          <button
+            type="button"
+            onClick={() => setConversa(novaConversa())}
+            disabled={respondendo || conversa.mensagens.length === 0}
+            className="underline disabled:opacity-50"
+          >
+            Nova conversa
+          </button>
+          <button type="button" onClick={() => setAberto(false)} className="underline">
+            Fechar
+          </button>
+        </div>
       </div>
 
-      <ul className="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
-        {mensagens.length === 0 && (
+      <ul ref={listaRef} className="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
+        {conversa.mensagens.length === 0 && (
           <li className="text-sm text-gray-600">Olá! Escreva a sua mensagem para começar.</li>
         )}
-        {mensagens.map((mensagem) => (
+        {conversa.mensagens.map((mensagem) => (
           <MensagemChat key={mensagem.id} mensagem={mensagem} />
         ))}
       </ul>
