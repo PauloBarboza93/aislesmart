@@ -6,7 +6,7 @@ Nov 15, 2026 · Paulo Oliveira
 
 Este documento define **como o front-end e o back-end conversam**: cada endereço (endpoint), o que ele recebe, o que devolve e quais erros pode dar. O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, o 03-Modelo de dados diz o que fica guardado, e este documento diz o que passa pela rede.
 
-- **Status:** rascunho v0.9 (27/12/2026): telas da loja prontas na fase 4; anotado como o front-end usa as respostas do carrinho e do pedido (seções 5 e 6.1). v0.8 (18/12/2026): alinhado ao código dos pedidos, já pronto na fase 4 (seções 3.1, 6 e C13). v0.7 (16/12/2026): alinhado ao código do carrinho, já pronto na fase 4 (seções 3.3, 4.2 e 5). v0.6 (14/12/2026): alinhado ao código do catálogo, já pronto na fase 4 (seções 3.3, 4.2 e 8). v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
+- **Status:** rascunho v0.10 (31/12/2026): alinhado ao código do chat, pronto na fase 5 (seções 7.1 a 7.4); respondida a última pergunta em aberto (seção 11). v0.9 (27/12/2026): telas da loja prontas na fase 4; anotado como o front-end usa as respostas do carrinho e do pedido (seções 5 e 6.1). v0.8 (18/12/2026): alinhado ao código dos pedidos, já pronto na fase 4 (seções 3.1, 6 e C13). v0.7 (16/12/2026): alinhado ao código do carrinho, já pronto na fase 4 (seções 3.3, 4.2 e 5). v0.6 (14/12/2026): alinhado ao código do catálogo, já pronto na fase 4 (seções 3.3, 4.2 e 8). v0.5 (30/11/2026): a busca ignora acentos (C17, seção 4.2). v0.4 (20/11/2026): linha da HU-10 na seção 9 ajustada; o modelo ajustado classifica a intenção (07-Machine Learning, M01). v0.3 (17/11/2026): lista final de intenções e de códigos de erro do chat definida no 06-Agentes (seção 7.2).
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-09), seções 4 e 5 do 02-Arquitetura e tabelas do 03-Modelo de dados.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 05-Ferramentas MCP.
@@ -479,7 +479,7 @@ Accept: text/event-stream
 
 | Campo | Regra |
 | --- | --- |
-| `conversaId` | Obrigatório; UUID gerado pelo front-end com `crypto.randomUUID()` e guardado no `sessionStorage`. É o `conversation_id` da memória do chat (03-Modelo de dados, seção 6.2) |
+| `conversaId` | Obrigatório; UUID gerado pelo front-end com `crypto.randomUUID()` e guardado no `sessionStorage`. É o `conversation_id` da memória do chat (03-Modelo de dados, seção 6.2). As mensagens da tela ficam guardadas junto, para a conversa não sumir com o F5 |
 | `mensagem` | Obrigatório; de 1 a 1000 caracteres, sem contar espaços nas pontas |
 
 Resposta: `200` com `Content-Type: text/event-stream`, que é o tipo definido pela especificação de SSE ([WHATWG HTML, seção 9.2](https://html.spec.whatwg.org/dev/server-sent-events.html)). A conexão fica aberta enquanto o assistente escreve e fecha depois do último evento.
@@ -533,6 +533,7 @@ Regras:
 | `PEDIDOS` | Agente de pedidos |
 | `FORA_DO_TEMA` | Resposta pronta e neutra, sem LLM (saudações e assuntos fora da loja). Chega como um único evento `texto`, seguido do `fim` |
 
+- **Até a fase 8, `intencao` vem `null`:** o roteador, que descobre a intenção, ainda não existe. Por enquanto chegam só os eventos `texto`, `fim` e `erro`.
 - Códigos de `erro` do chat (06-Agentes, A02). Os erros das ferramentas (ex.: `ESTOQUE_INSUFICIENTE`, `NADA_ENCONTRADO`) **não** viram evento `erro`: vão para o LLM, que explica ao cliente, e a resposta termina com `fim`.
 
 | `codigo` | Quando | `mensagem` |
@@ -542,6 +543,7 @@ Regras:
 | `ERRO_INTERNO` | Qualquer outra falha inesperada no back-end | "Algo deu errado. Tente de novo em instantes." |
 
 - Se o `erro` chegar no meio da resposta, a tela mantém o texto que já chegou e mostra a mensagem de erro embaixo.
+- Se a conexão cair sem `fim` nem `erro`, ou se a página for recarregada no meio da resposta, a tela avisa que a resposta foi interrompida.
 - O botão Enviar do chat fica desativado enquanto a resposta não termina (`fim` ou `erro`).
 
 **Exemplo do que passa pela rede** (HU-06):
@@ -563,7 +565,7 @@ data:{"intencao":"PRODUTOS"}
 
 ### 7.3 Como o front-end lê a resposta
 
-O `EventSource`, que é a forma nativa do navegador de ler SSE, só faz requisições `GET` e não aceita corpo ([web-developpeur.com](https://www.web-developpeur.com/en/blog/sse-fetch-readable-stream-api-key)). Como o chat precisa de `POST` com JSON, o `servicos/api.js` usa `fetch` e lê o corpo aos poucos. Esboço:
+O `EventSource`, que é a forma nativa do navegador de ler SSE, só faz requisições `GET` e não aceita corpo ([web-developpeur.com](https://www.web-developpeur.com/en/blog/sse-fetch-readable-stream-api-key)). Como o chat precisa de `POST` com JSON, o `servicos/api.js` usa `fetch` e lê o corpo aos poucos (pronto na fase 5). O código abaixo é um esboço; a versão que vale é a do `api.js`:
 
 ```js
 // servicos/api.js — esboço da leitura do chat
@@ -600,8 +602,9 @@ export async function enviarMensagem(conversaId, mensagem, aoReceberEvento) {
 
 - O `ChatController` devolve um `Flux<ServerSentEvent<...>>` com `produces = MediaType.TEXT_EVENT_STREAM_VALUE`. O Spring MVC aceita tipos reativos como o `Flux` e os transmite aos poucos quando o tipo pedido é `text/event-stream` ([documentação do Spring](https://docs.spring.io/spring-framework/reference/6.2-SNAPSHOT/web/webmvc/mvc-controller/ann-methods/return-types.html)). Não é preciso trocar para o Spring WebFlux.
 - O texto vem do `ChatClient` do Spring AI com `.stream()`, que devolve um `Flux` de pedaços ([Baeldung](https://www.baeldung.com/spring-ai-chatclient-stream-response)). O `AssistenteService` converte cada pedaço num evento `texto` e junta os eventos das ferramentas (`produtos`, `proposta`, `fonte`) antes do `fim`.
+- Antes de chamar o modelo, o `MessageChatMemoryAdvisor` do Spring AI junta as mensagens anteriores da conversa; depois, guarda a pergunta e a resposta no banco. Se o modelo falhar, a pergunta fica guardada sem resposta.
 - Um erro no `Flux` (ex.: Ollama desligado) vira o evento `erro`, em vez de derrubar a conexão sem aviso.
-- O Ollama local pode demorar; o tempo limite de requisições assíncronas do Spring MVC deve ser ajustado (ex.: 120 segundos). Passado esse tempo, a resposta termina com `erro` `TEMPO_ESGOTADO`. O nome exato da propriedade no Spring Boot 4 será conferido na fase 5.
+- O Ollama local pode demorar; o tempo limite da resposta inteira é de 120 segundos, na configuração `aislesmart.assistente.tempo-limite` do `application.yml`. Passado esse tempo, a resposta termina com `erro` `TEMPO_ESGOTADO` e o pedido ao Ollama é cancelado. Quem controla o tempo é o operador `timeout` do próprio `Flux`, no `AssistenteService`. A propriedade `spring.mvc.async.request-timeout` **não serve** aqui: em respostas `text/event-stream` com `Flux`, o Spring MVC usa um valor fixo, sem limite ([código do `ReactiveTypeHandler`](https://github.com/spring-projects/spring-framework/blob/v7.0.8/spring-webmvc/src/main/java/org/springframework/web/servlet/mvc/method/annotation/ReactiveTypeHandler.java)).
 
 ```java
 @PostMapping(path = "/api/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -690,7 +693,7 @@ Cada pergunta tem um momento certo para ser respondida. Ao chegar nele, a respos
 | [x] Os eventos `produtos`, `proposta` e `fonte` batem com o que as ferramentas devolvem ao `AssistenteService`? **Sim, conferido em 16/11/2026** (05, seção 9), com duas regras novas: todos os cards (F14) e só a última busca (F15) | No 05-Ferramentas MCP | Seção 7.2 |
 | [x] Lista final de intenções (`intencao`) e de códigos de erro do chat. **Definida em 17/11/2026** (06-Agentes, A01 e A02): 4 intenções e 3 códigos de erro, com o novo `TEMPO_ESGOTADO` | No 06-Agentes | Seção 7.2 |
 | [x] A busca deve ignorar acentos ("cafe" encontrar "café")? **Sim, com a extensão `unaccent`, decidido em 30/11/2026** (C17) | Início da fase 4 | Seção 4.2 |
-| [ ] Nome exato da propriedade de tempo limite assíncrono no Spring Boot 4 | Fase 5, ao criar o `ChatController` (conferir na documentação oficial) | Seção 7.4 |
+| [x] Nome exato da propriedade de tempo limite assíncrono no Spring Boot 4. **Respondida em 29/12/2026:** é `spring.mvc.async.request-timeout`, mas ela não vale para o chat; o limite fica no próprio `Flux` | Fase 5, ao criar o `ChatController` (conferir na documentação oficial) | Seção 7.4 |
 
 ## Fontes
 

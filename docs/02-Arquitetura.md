@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.11, em revisão por Paulo Oliveira. v0.11 (27/12/2026): o Ollama roda no WSL2, e não mais direto no Windows (seções 2 e 7, ADR 02). v0.10 (27/12/2026): seção 4 alinhada ao código das telas da loja, já pronto na fase 4 (páginas, `formatos.js` e Context do carrinho). v0.9 (19/12/2026): React Router aprovado para as rotas do front-end (versão 8, modo declarativo), seção 4. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.12, em revisão por Paulo Oliveira. v0.12 (31/12/2026): chat pronto na fase 5: versão do Spring AI (seção 1), pastas do assistente e do chat (seções 3 e 4) e o caminho atual de uma pergunta (seção 5). v0.11 (27/12/2026): o Ollama roda no WSL2, e não mais direto no Windows (seções 2 e 7, ADR 02). v0.10 (27/12/2026): seção 4 alinhada ao código das telas da loja, já pronto na fase 4 (páginas, `formatos.js` e Context do carrinho). v0.9 (19/12/2026): React Router aprovado para as rotas do front-end (versão 8, modo declarativo), seção 4. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -30,8 +30,8 @@ A arquitetura parte de cinco decisões já tomadas no PRD (Product Requirements 
 | Peça | Versão | Observação |
 | --- | --- | --- |
 | Java | 21 | O Spring AI 2.0 pede Java 21 para desenvolvimento |
-| Spring Boot | 4.1.3 | O Spring AI 2.0 dá suporte só ao Spring Boot 4.0.x e 4.1.x: não roda no 3.x, e a 4.2 ainda não está na lista. Subir para a 4.2 só quando uma versão do Spring AI der suporte a ela |
-| Spring AI | 2.0.x | Lançado em junho de 2026; conferir a correção mais recente ao criar o projeto |
+| Spring Boot | 4.1.3 | O Spring AI 2.0 dá suporte só ao Spring Boot 4.0.x e 4.1.x: não roda no 3.x. A 4.2 só funciona com o Spring AI 2.1, então os dois precisariam subir juntos |
+| Spring AI | 2.0.4 | Linha 2.0, a do Spring Boot 4.1. A 2.1 já exige o Spring Boot 4.2 |
 | Node.js | LTS | Para o front-end |
 | React + Vite + Tailwind | Atuais | JavaScript, sem TypeScript |
 | PostgreSQL + pgvector | 18 (imagem Docker `pgvector/pgvector:pg18`) | Banco da loja e banco vetorial no mesmo lugar |
@@ -98,7 +98,8 @@ backend/
     pedidos/                    (mesmo padrão)
     assistente/
       ChatController.java
-      AssistenteService.java
+      AssistenteService.java    conversa com o LLM, erros e tempo limite
+      MemoriaConfig.java        memória do chat: as 10 últimas mensagens
       rag/                      ingestão e busca nos documentos
       agentes/                  roteador, produtos, políticas, pedidos
       ferramentas/              estoque, carrinho, pedido (@Tool)
@@ -126,7 +127,7 @@ frontend/
     paginas/                  Catalogo.jsx, Produto.jsx, Carrinho.jsx, Pedidos.jsx, Pedido.jsx
     componentes/              Cabecalho.jsx, CardProduto.jsx
     contextos/                carrinho.js, CarrinhoProvider.jsx (número de itens no cabeçalho)
-    chat/                     WidgetChat.jsx, MensagemChat.jsx, BotaoConfirmar.jsx (fase 5)
+    chat/                     WidgetChat.jsx, MensagemChat.jsx; depois BotaoConfirmar.jsx (com as propostas de carrinho)
     servicos/                 api.js (todas as chamadas ao back-end)
 ```
 
@@ -143,6 +144,7 @@ frontend/
 - **Formatos:** `formatos.js` reúne o que é só aparência: preço em reais (`Intl.NumberFormat`), embalagem ("500 g", "1,5 L"), data de validade, data e hora no horário de Brasília (`Intl.DateTimeFormat` com `America/Sao_Paulo`) e o texto de cada status do pedido. A validade é só uma data, sem hora, então é montada a partir do texto, sem `new Date`, que a leria em UTC e poderia mostrar o dia anterior.
 - **Número de itens no cabeçalho:** feito com o Context do React (`contextos/`). O `CarrinhoProvider` guarda o número e envolve a aplicação; o `Cabecalho` lê esse número, e as páginas que mudam o carrinho o atualizam com o `quantidadeTotalItens` que o back-end devolve (04, seção 5). Assim não é preciso passar o número de componente em componente.
 - **Depois de fechar o pedido:** a confirmação ("Pedido recebido!", com o número e o total) aparece na própria página do carrinho, com os links "Ver meus pedidos" e "Continuar comprando", em vez de levar o cliente para outra página.
+- **Chat:** o `WidgetChat` fica no `App.jsx`, fora das rotas. Por isso aparece em todas as páginas, e a conversa continua quando o cliente troca de página. O `conversaId` e as mensagens da tela ficam no `sessionStorage` (memória do navegador que dura enquanto a aba estiver aberta), para a conversa não sumir com o F5. "Nova conversa" cria outro `conversaId` (04, seção 7.1).
 - **Proxy do Vite:** em desenvolvimento, o front-end (porta 5173) repassa tudo que começa com `/api` para o back-end (porta 8080). Isso evita erros de CORS (Cross-Origin Resource Sharing, compartilhamento entre origens diferentes).
 
 > **Para iniciante:** CORS é uma proteção do navegador que bloqueia chamadas entre endereços diferentes. O proxy faz o navegador "achar" que tudo vem do mesmo lugar.
@@ -154,6 +156,8 @@ frontend/
 Toda pergunta do chat segue o mesmo caminho, e nenhuma alteração no carrinho acontece sem um clique do cliente.
 
 **Caminho de uma pergunta**
+
+> **Como está hoje (fase 5):** ainda não há roteador, agentes nem ferramentas. Os passos 1, 2 e 5 já funcionam; no lugar dos passos 3 e 4, o `AssistenteService` envia a mensagem direto ao `qwen3:8b`, com uma instrução geral que o proíbe de inventar produtos, preços e regras da loja.
 
 1. O `WidgetChat` envia a mensagem e o identificador da conversa para `POST /api/chat`.
 2. O `ChatController` repassa para o `AssistenteService`, que recupera o histórico da conversa (memória).
@@ -309,6 +313,7 @@ Treze decisões já estão tomadas e não há perguntas em aberto neste document
 - [Guia de Spring Modulith (Steven Pg)](https://stevenpg.com/posts/ultimate-guide-spring-modulith/)
 - [Spring AI: MCP Server Boot Starter (documentação oficial)](https://docs.spring.io/spring-ai/reference/2.1/api/mcp/mcp-server-boot-starter-docs.html)
 - [Spring AI 2.0: versões do Spring Boot com suporte (documentação oficial)](https://docs.spring.io/spring-ai/reference/2.0/getting-started.html)
+- [Spring AI 2.1: exige o Spring Boot 4.2 (documentação oficial)](https://docs.spring.io/spring-ai/reference/getting-started.html)
 - [Hugging Face: usar o Ollama com modelos GGUF (documentação oficial)](https://huggingface.co/docs/hub/ollama)
 - [Ollama: instalação no Linux (documentação oficial)](https://docs.ollama.com/linux)
 - [NVIDIA: CUDA no WSL, só o driver do Windows (documentação oficial)](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)

@@ -3,7 +3,7 @@
 > Loja online de alimentos com um assistente de compras por IA (Inteligência Artificial).
 > Projeto de estudo e portfólio, focado em engenharia de software com IA e em Machine Learning.
 
-**Status:** 🟡 em desenvolvimento. A documentação está completa (documentos 01 a 07). A loja básica está pronta, no back-end e nas telas em React: catálogo com busca sem acento e filtro por categoria, detalhe do produto, carrinho com conferência de estoque, pedido simulado (fechar o carrinho, baixar o estoque e ver "Meus pedidos") e página de testes Swagger UI. O assistente com IA vem a seguir.
+**Status:** 🟡 em desenvolvimento. A documentação está completa (documentos 01 a 07). A loja básica está pronta, no back-end e nas telas em React: catálogo com busca sem acento e filtro por categoria, detalhe do produto, carrinho com conferência de estoque, pedido simulado (fechar o carrinho, baixar o estoque e ver "Meus pedidos") e página de testes Swagger UI. O assistente já conversa em todas as páginas, com um LLM local, resposta aos poucos e memória da conversa. O próximo passo é ele conhecer os produtos e as políticas da loja (RAG).
 
 O nome vem de *aisle* (corredor do supermercado) + *smart* (inteligente): um "corredor inteligente" que ajuda o cliente a encontrar o que precisa conversando em português.
 
@@ -53,8 +53,8 @@ aislesmart/
   docs/        documentação do projeto (documentos 01 a 07)
   docker-compose.yml  banco PostgreSQL + pgvector no Docker
   .env.example        modelo das senhas e nomes do banco (o .env fica fora do Git)
-  backend/     Parte A: Java + Spring Boot (loja básica pronta: catálogo, carrinho e pedido)
-  frontend/    Parte A: React + Tailwind (telas da loja prontas: catálogo, produto, carrinho e pedidos)
+  backend/     Parte A: Java + Spring Boot (prontos: catálogo, carrinho, pedido e chat com o LLM local)
+  frontend/    Parte A: React + Tailwind (prontas: telas da loja e janela do chat)
   ml/          Parte B: Python, Machine Learning (em breve)
 ```
 
@@ -63,9 +63,9 @@ aislesmart/
 | Documento | Conteúdo | Status |
 | --- | --- | --- |
 | [01-PRD](docs/01-PRD.md) | O que o produto faz e por quê: objetivos, escopo, histórias de usuário, métricas | ✅ Rascunho v0.5 |
-| [02-Arquitetura](docs/02-Arquitetura.md) | Como o sistema é montado: componentes, módulos, fluxos e decisões | ✅ Rascunho v0.11 |
+| [02-Arquitetura](docs/02-Arquitetura.md) | Como o sistema é montado: componentes, módulos, fluxos e decisões | ✅ Rascunho v0.12 |
 | [03-Modelo de dados](docs/03-Modelo-de-dados.md) | Tabelas, relacionamentos, vetores do RAG e dados de exemplo | ✅ Rascunho v0.4 |
-| [04-Contratos de API](docs/04-Contratos-de-API.md) | Endpoints da loja e do chat, formato de erros e eventos do streaming | ✅ Rascunho v0.9 |
+| [04-Contratos de API](docs/04-Contratos-de-API.md) | Endpoints da loja e do chat, formato de erros e eventos do streaming | ✅ Rascunho v0.10 |
 | [05-Ferramentas MCP](docs/05-Ferramentas-MCP.md) | Ferramentas que o assistente pode usar: entrada, saída, erros e servidor MCP | ✅ Rascunho v0.5 |
 | [06-Agentes](docs/06-Agentes.md) | Roteador, papel e instruções de cada agente, segurança e perguntas de teste | ✅ v1.1 |
 | [07-Machine Learning](docs/07-Machine-Learning.md) | Dados, treino, avaliação e publicação (Parte B) | ✅ v1.0 |
@@ -80,7 +80,7 @@ aislesmart/
 - [x] Machine Learning (07)
 - [x] Loja básica no back-end (catálogo, carrinho e pedido simulado)
 - [x] Telas da loja no front-end (React)
-- [ ] Assistente com LLM local e respostas em streaming
+- [x] Assistente com LLM local e respostas em streaming
 - [ ] RAG com pgvector
 - [ ] Ferramentas e servidor MCP
 - [ ] Agentes especializados
