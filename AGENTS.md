@@ -33,7 +33,7 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 | Back-end | Java 21, Spring Boot 4.1.3 (não subir para 4.2 enquanto o Spring AI 2.0 só der suporte a 4.0 e 4.1), Spring AI 2.0.4 (não subir para a 2.1, que exige o Spring Boot 4.2) com os starters do Ollama e da memória do chat no banco, Maven com wrapper (`mvnw`), Flyway, springdoc-openapi 3.2.0 (não subir para 3.2.1, que já é da linha do Spring Boot 4.2), `spring-boot-starter-validation` (Bean Validation: regras como `@NotNull` e `@Min` nos records de requisição, com mensagens em português) |
 | Front-end | React + Vite + Tailwind, em **JavaScript** (sem TypeScript); React Router 8 para as rotas (aprovado em 19/12; modo declarativo com `BrowserRouter`; pacote `react-router`, não `react-router-dom`); Tailwind 4 pelo plugin `@tailwindcss/vite` (sem `tailwind.config.js`); oxlint para conferir o código (veio no modelo oficial do Vite) |
 | Banco | PostgreSQL 18 + pgvector (imagem Docker `pgvector/pgvector:pg18`, no `docker-compose.yml`) |
-| IA | Ollama no WSL2: `qwen3:8b` (chat) e `nomic-embed-text` (embeddings); MCP Inspector para testes (fase 7) |
+| IA | Ollama no WSL2: `qwen3:8b` (chat) e `embeddinggemma` (embeddings; precisa dos prefixos do 03, seção 6.1); MCP Inspector para testes (fase 7) |
 | Parte B | Python, scikit-learn, Hugging Face, Unsloth |
 
 **Regra mais importante:** nunca adicione uma linguagem, biblioteca, dependência ou ferramenta que não esteja nesta lista ou nos documentos sem **avisar antes e esperar a aprovação**. Explique o que ela é, por que é necessária e qual é a alternativa sem ela.
@@ -91,6 +91,7 @@ A documentação em `docs/` é a fonte da verdade. Antes de cada tarefa, leia o 
 | --- | --- |
 | Instalar (só na primeira vez; precisa do `zstd`; não instalar driver NVIDIA no WSL2) | `curl -fsSL https://ollama.com/install.sh \| sh` |
 | Baixar o modelo do chat (cerca de 5 GB, só na primeira vez) | `ollama pull qwen3:8b` |
+| Baixar o modelo de embeddings (622 MB, só na primeira vez) | `ollama pull embeddinggemma` |
 | Ver se está ligado | `systemctl is-active ollama` |
 | Ver o modelo carregado e se usa a placa de vídeo (`100% GPU`) | `ollama ps` |
 

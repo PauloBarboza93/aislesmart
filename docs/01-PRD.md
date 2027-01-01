@@ -8,7 +8,7 @@ Este PRD define **o que** o AisleSmart vai fazer e **por quê**, antes de qualqu
 
 Num projeto em que a IA escreve o código, o PRD é o seu principal instrumento de controle. A IA de código vai ler este documento e gerar o que está escrito aqui. Se algo estiver vago, ela vai inventar.
 
-- **Status:** rascunho v0.5, em revisão por Paulo Oliveira. v0.5 (03/12/2026): stack da seção 8 toda como definida, conforme o 02-Arquitetura. v0.4 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (seção 12). v0.3 (20/11/2026): a tarefa do modelo ajustado passou a ser classificar a intenção da mensagem (07-Machine Learning, M01).
+- **Status:** rascunho v0.6, em revisão por Paulo Oliveira. v0.6 (01/01/2027): modelo de embeddings trocado para o `embeddinggemma` (seção 8; motivo no 02-Arquitetura, ADR 14). v0.5 (03/12/2026): stack da seção 8 toda como definida, conforme o 02-Arquitetura. v0.4 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (seção 12). v0.3 (20/11/2026): a tarefa do modelo ajustado passou a ser classificar a intenção da mensagem (07-Machine Learning, M01).
 - **Nome do projeto:** AisleSmart ("aisle" é o corredor do supermercado e "smart" é inteligente: um "corredor inteligente").
 - **Documentos seguintes:** 02-Arquitetura, 03-Modelo de dados, 04-Contratos de API, 05-Ferramentas MCP, 06-Agentes, 07-Machine Learning.
 - **Siglas:** toda sigla aparece com o significado entre parênteses na primeira vez, e o glossário completo está na seção 11.
@@ -239,7 +239,7 @@ Todas as peças estão definidas. As que eram propostas foram confirmadas no 02-
 | Banco vetorial | pgvector (extensão do PostgreSQL) | Definido |
 | Ambiente local | Docker Compose | Definido |
 | Versionamento | Git + GitHub | Definido |
-| LLM | Ollama (local e gratuito); chat: qwen3:8b (alternativa: llama3.1:8b); embeddings: nomic-embed-text | Definido |
+| LLM | Ollama (local e gratuito); chat: qwen3:8b (alternativa: llama3.1:8b); embeddings: embeddinggemma | Definido |
 | Machine Learning (Parte B) | Python, Jupyter Notebooks (cadernos de código interativos), scikit-learn, Hugging Face Transformers e Datasets, Unsloth (ferramenta de fine-tuning que economiza memória da placa de vídeo) | Definido |
 | Publicação de modelos e dados | Hugging Face (conta gratuita, repositórios públicos) | Definido |
 | Ambiente de treino | WSL2 (Windows Subsystem for Linux, um Linux dentro do Windows) | Definido |

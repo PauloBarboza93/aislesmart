@@ -6,7 +6,7 @@ Nov 13, 2026 · Paulo Oliveira
 
 Este documento define **quais dados o AisleSmart guarda e como eles se ligam**: tabelas, campos, regras e a parte do banco usada pela IA (vetores do RAG e memória do chat). O 01-PRD diz o que construir, o 02-Arquitetura diz como montar, e este documento diz o que fica guardado no banco.
 
-- **Status:** rascunho v0.4 (18/12/2026): `avancarStatus()` fica para o futuro (D11 e seção 4.4). v0.3 (09/12/2026): lista final do seed definida no `V3__dados_exemplo.sql` (seção 8). v0.2 (30/11/2026): tabelas criadas pelo Flyway (D16, seção 7.1). v0.1: primeira versão, em revisão por Paulo Oliveira.
+- **Status:** rascunho v0.5 (01/01/2027): modelo de embeddings trocado para o `embeddinggemma`, com prefixos (seção 6.1). v0.4 (18/12/2026): `avancarStatus()` fica para o futuro (D11 e seção 4.4). v0.3 (09/12/2026): lista final do seed definida no `V3__dados_exemplo.sql` (seção 8). v0.2 (30/11/2026): tabelas criadas pelo Flyway (D16, seção 7.1). v0.1: primeira versão, em revisão por Paulo Oliveira.
 - **Base:** histórias de usuário do 01-PRD (HU-01 a HU-10) e regras entre módulos do 02-Arquitetura (seção 3).
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 04-Contratos de API.
@@ -332,9 +332,20 @@ Configuração em `application.yml`:
 | Propriedade | Valor | Motivo |
 | --- | --- | --- |
 | `spring.ai.vectorstore.pgvector.initialize-schema` | `true` | No Spring AI atual, a criação automática da tabela vem desligada por padrão ([documentação](https://docs.spring.io/spring-ai/reference/2.0/api/vectordbs/pgvector.html)) |
-| `spring.ai.vectorstore.pgvector.dimensions` | `768` | Tamanho do vetor do `nomic-embed-text` (02-Arquitetura, seção 6). Se mudar, a tabela precisa ser recriada |
+| `spring.ai.vectorstore.pgvector.dimensions` | `768` | Tamanho do vetor do `embeddinggemma` (02-Arquitetura, seção 6 e ADR 14). Se mudar, a tabela precisa ser recriada |
 
 > **Para iniciante:** *embedding* é o texto transformado numa lista de 768 números que representa o significado dele. Textos parecidos geram números parecidos. *Chunk* (pedaço) é a parte do texto que vira um embedding.
+
+**Prefixos do modelo**
+
+O `embeddinggemma` foi treinado com um texto fixo na frente, que diz se aquilo é uma pergunta ou um documento:
+
+| O quê | Prefixo |
+| --- | --- |
+| Pergunta do cliente | `task: search result \| query: ` |
+| Pedaço de produto ou de política | `title: none \| text: ` |
+
+No teste de 01/01/2027, com 12 perguntas, o produto certo veio em 1º lugar em 11 delas com os prefixos e em 7 sem eles. Por isso, os prefixos são obrigatórios na ingestão e na busca.
 
 **O que vira pedaço**
 
@@ -414,6 +425,7 @@ O **Flyway** cria e atualiza o banco quando o back-end liga. Ele lê arquivos SQ
 
 ## Fontes
 
+- [Google: página do modelo EmbeddingGemma, idiomas, tamanho do vetor e prefixos (documentação oficial)](https://ai.google.dev/gemma/docs/embeddinggemma/model_card)
 - [Spring Boot 4: inicialização do banco e Flyway (documentação oficial)](https://docs.spring.io/spring-boot/4.0/how-to/data-initialization.html)
 
 - [PostgreSQL: tipos numéricos (documentação oficial)](https://www.postgresql.org/docs/current/datatype-numeric.html)

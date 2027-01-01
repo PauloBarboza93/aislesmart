@@ -6,7 +6,7 @@ Nov 12, 2026
 
 Este documento descreve **como** o AisleSmart é organizado por dentro: quais partes existem, como elas conversam e onde cada uma roda. O 01-PRD diz **o que** construir; este diz como montar.
 
-- **Status:** rascunho v0.12, em revisão por Paulo Oliveira. v0.12 (31/12/2026): chat pronto na fase 5: versão do Spring AI (seção 1), pastas do assistente e do chat (seções 3 e 4) e o caminho atual de uma pergunta (seção 5). v0.11 (27/12/2026): o Ollama roda no WSL2, e não mais direto no Windows (seções 2 e 7, ADR 02). v0.10 (27/12/2026): seção 4 alinhada ao código das telas da loja, já pronto na fase 4 (páginas, `formatos.js` e Context do carrinho). v0.9 (19/12/2026): React Router aprovado para as rotas do front-end (versão 8, modo declarativo), seção 4. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
+- **Status:** rascunho v0.13, em revisão por Paulo Oliveira. v0.13 (01/01/2027): modelo de embeddings trocado do `nomic-embed-text` para o `embeddinggemma` (seções 1, 2 e 6, ADR 14). v0.12 (31/12/2026): chat pronto na fase 5: versão do Spring AI (seção 1), pastas do assistente e do chat (seções 3 e 4) e o caminho atual de uma pergunta (seção 5). v0.11 (27/12/2026): o Ollama roda no WSL2, e não mais direto no Windows (seções 2 e 7, ADR 02). v0.10 (27/12/2026): seção 4 alinhada ao código das telas da loja, já pronto na fase 4 (páginas, `formatos.js` e Context do carrinho). v0.9 (19/12/2026): React Router aprovado para as rotas do front-end (versão 8, modo declarativo), seção 4. v0.8 (06/12/2026): versão do Spring Boot fixada em 4.1.3, a usada no esqueleto do back-end. v0.7 (03/12/2026): versão do PostgreSQL (18) e arquivo .env.example, como no docker-compose.yml da fase 4. v0.6 (02/12/2026): modelo base do fine-tuning registrado como respondido (07, M07). v0.5 (01/12/2026): instruções para a IA de código no arquivo AGENTS.md (ADR 13). v0.4 (30/11/2026): pasta do banco ajustada para o Flyway (03, D16). v0.3 (20/11/2026): o modelo ajustado classifica a intenção para o roteador, em vez de extrair filtros (07-Machine Learning, M01).
 - **Base:** decisões tomadas na seção 8 do 01-PRD.
 - **Siglas:** toda sigla aparece com o significado entre parênteses; o glossário completo está na seção 11 do 01-PRD.
 - **Próximo documento:** 03-Modelo de dados.
@@ -35,7 +35,7 @@ A arquitetura parte de cinco decisões já tomadas no PRD (Product Requirements 
 | Node.js | LTS | Para o front-end |
 | React + Vite + Tailwind | Atuais | JavaScript, sem TypeScript |
 | PostgreSQL + pgvector | 18 (imagem Docker `pgvector/pgvector:pg18`) | Banco da loja e banco vetorial no mesmo lugar |
-| Ollama | Atual | Modelos `qwen3:8b` e `nomic-embed-text` |
+| Ollama | Atual | Modelos `qwen3:8b` (chat) e `embeddinggemma` (embeddings) |
 | Python | 3.x | Conferir a versão exigida pelo Unsloth antes de instalar |
 | scikit-learn, Transformers, Datasets, Unsloth | Atuais | Bibliotecas de ML da Parte B |
 
@@ -58,7 +58,7 @@ flowchart TB
     F -->|HTTP/JSON e streaming| B
     CAT & CAR & PED -->|JPA| DB[("PostgreSQL + pgvector<br/>Docker · porta 5432")]
     AS -->|vetores| DB
-    AS -->|chat e embeddings| OL["Ollama (WSL2, GPU)<br/>qwen3:8b + nomic-embed-text"]
+    AS -->|chat e embeddings| OL["Ollama (WSL2, GPU)<br/>qwen3:8b + embeddinggemma"]
     ML["Parte B: ML em Python<br/>WSL2 · treina o modelo ajustado"] -.->|modelo treinado| OL
 ```
 
@@ -189,7 +189,7 @@ Um único PostgreSQL guarda as tabelas da loja e os vetores do RAG, graças à e
 
 1. Ao iniciar o back-end, um componente do `assistente/rag` lê os produtos do banco e os arquivos de `politicas/`.
 2. Cada texto é dividido em trechos (*chunks*).
-3. Cada trecho vira um vetor com o modelo `nomic-embed-text` (768 dimensões; o tamanho configurado na tabela precisa ser o mesmo).
+3. Cada trecho vira um vetor com o modelo `embeddinggemma` (768 dimensões; o tamanho configurado na tabela precisa ser o mesmo). O modelo espera um texto fixo, o **prefixo**, antes de cada trecho e de cada pergunta (03, seção 6.1).
 4. Os vetores são gravados com metadados: tipo (`produto` ou `politica`), id do produto ou nome do documento.
 
 **Consulta**
@@ -292,6 +292,7 @@ Treze decisões já estão tomadas e não há perguntas em aberto neste document
 | 11 | Spring Modulith só depois do MVP | Uma ferramenta a menos para aprender agora |
 | 12 | Servidor MCP dentro do próprio back-end | Mais simples para o primeiro projeto; o Spring AI 2.0 permite isso com a anotação @McpTool |
 | 13 | Instruções para a IA de código num único arquivo `AGENTS.md`, na raiz | Formato aberto lido pelo Claude Code e por outras ferramentas de IA de código; um arquivo só, sem cópias para manter |
+| 14 | `embeddinggemma` para os embeddings (até a v0.12: `nomic-embed-text`) | A loja é em português; o `nomic-embed-text` foi feito para inglês, e o `embeddinggemma` foi treinado com mais de 100 idiomas. Num teste com os 40 produtos e 12 perguntas de cliente, o produto certo veio em 1º lugar em 11 perguntas, contra 6 no melhor resultado do `nomic-embed-text`. Os dois geram 768 números. Cabe na placa de vídeo junto com o `qwen3:8b` (673 MB + 5,6 GB). Licença própria do Google (Gemma Terms of Use); o modelo não é distribuído com o projeto. Aprovado em 01/01/2027 |
 
 **Perguntas (marcadas = respondidas; a resposta está na tabela acima)**
 
@@ -316,6 +317,9 @@ Treze decisões já estão tomadas e não há perguntas em aberto neste document
 - [Spring AI 2.1: exige o Spring Boot 4.2 (documentação oficial)](https://docs.spring.io/spring-ai/reference/getting-started.html)
 - [Hugging Face: usar o Ollama com modelos GGUF (documentação oficial)](https://huggingface.co/docs/hub/ollama)
 - [Ollama: instalação no Linux (documentação oficial)](https://docs.ollama.com/linux)
+- [Google: página do modelo EmbeddingGemma, idiomas, tamanho do vetor e prefixos (documentação oficial)](https://ai.google.dev/gemma/docs/embeddinggemma/model_card)
+- [Nomic Embed Text v1.5: modelo só para inglês (página oficial no Hugging Face)](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5)
+- [Gemma Terms of Use: licença do EmbeddingGemma (Google)](https://ai.google.dev/gemma/terms)
 - [NVIDIA: CUDA no WSL, só o driver do Windows (documentação oficial)](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)
 - [AGENTS.md: formato aberto de instruções para IA de código (site oficial)](https://agents.md/)
 - [Guia do Unsloth Studio: modelos por VRAM (InsiderLLM)](https://insiderllm.com/guides/unsloth-studio-setup-guide/)
